@@ -267,7 +267,7 @@
                             <i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400 w-5"></i>
                             <span>AI Assistant</span>
                         </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                        <a href="javascript:void(0)" onclick="showSection('schedule')" id="navSchedule" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
                             <i class="fa-regular fa-calendar text-slate-400 w-5"></i>
                             <span>Class Schedule</span>
                         </a>
@@ -570,6 +570,40 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- View 6: Class Schedule Section (9 AM to 5 PM with 45min Lunch & 2 Short Breaks) -->
+                    <div id="scheduleSection" class="hidden space-y-6">
+                        
+                        <!-- Top Control Bar -->
+                        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 p-4 rounded-3xl bg-slate-900/90 border border-white/10 backdrop-blur-xl">
+                            <!-- Day Tabs -->
+                            <div class="flex flex-wrap items-center gap-1.5" id="scheduleDayTabs">
+                                <button type="button" onclick="selectScheduleDay('Monday')" id="dayTab-Monday" class="px-4 py-2 rounded-2xl bg-white/15 text-white font-semibold text-xs transition-colors cursor-pointer border border-white/15">Monday</button>
+                                <button type="button" onclick="selectScheduleDay('Tuesday')" id="dayTab-Tuesday" class="px-4 py-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-semibold text-xs transition-colors cursor-pointer">Tuesday</button>
+                                <button type="button" onclick="selectScheduleDay('Wednesday')" id="dayTab-Wednesday" class="px-4 py-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-semibold text-xs transition-colors cursor-pointer">Wednesday</button>
+                                <button type="button" onclick="selectScheduleDay('Thursday')" id="dayTab-Thursday" class="px-4 py-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-semibold text-xs transition-colors cursor-pointer">Thursday</button>
+                                <button type="button" onclick="selectScheduleDay('Friday')" id="dayTab-Friday" class="px-4 py-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-semibold text-xs transition-colors cursor-pointer">Friday</button>
+                                <button type="button" onclick="selectScheduleDay('Saturday')" id="dayTab-Saturday" class="px-4 py-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-semibold text-xs transition-colors cursor-pointer">Saturday</button>
+                            </div>
+
+                            <!-- Right actions: Summary badge + Admin Edit button -->
+                            <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
+                                <div class="hidden sm:flex items-center gap-2 text-xs text-slate-300 bg-white/5 px-3.5 py-2 rounded-2xl border border-white/10">
+                                    <i class="fa-regular fa-clock text-cyan-400"></i>
+                                    <span><strong>9:00 AM – 5:00 PM</strong> · 45m Lunch · 2 Breaks</span>
+                                </div>
+                                <button type="button" onclick="openAdminScheduleModal()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                    <span>Admin: Change Schedule</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Schedule Timeline List -->
+                        <div id="scheduleTimelineGrid" class="space-y-3">
+                            <!-- Populated dynamically via renderScheduleTimeline() -->
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Chapter Details Modal -->
@@ -594,6 +628,58 @@
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Admin Schedule Editor Modal -->
+                <div id="adminScheduleModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                    <div class="bg-slate-900 border border-white/20 rounded-3xl max-w-3xl w-full p-6 text-white shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+                        <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-sm border border-cyan-500/30">
+                                    <i class="fa-solid fa-calendar-pen"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-bold text-white">Admin Schedule Manager</h3>
+                                    <p class="text-xs text-slate-400">Modify 9:00 AM – 5:00 PM Timetable, Breaks, and Subjects</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="closeAdminScheduleModal()" class="text-slate-400 hover:text-white text-lg cursor-pointer">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between py-2 border-b border-white/5 shrink-0">
+                            <label class="text-xs font-semibold text-slate-300">Selected Day:</label>
+                            <select id="adminEditDaySelect" onchange="loadAdminScheduleEditor(this.value)" class="bg-slate-800 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                                <option value="Monday">Monday</option>
+                                <option value="Tuesday">Tuesday</option>
+                                <option value="Wednesday">Wednesday</option>
+                                <option value="Thursday">Thursday</option>
+                                <option value="Friday">Friday</option>
+                                <option value="Saturday">Saturday</option>
+                            </select>
+                        </div>
+
+                        <!-- Editable Periods Form list -->
+                        <div id="adminPeriodsEditList" class="flex-1 overflow-y-auto space-y-3 pr-2 text-xs">
+                            <!-- Generated dynamically for easy editing -->
+                        </div>
+
+                        <div class="flex items-center justify-between pt-3 border-t border-white/10 shrink-0">
+                            <button type="button" onclick="resetDefaultSchedule()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs font-semibold transition-colors cursor-pointer border border-white/10">
+                                Reset 9-5 Defaults
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="closeAdminScheduleModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer">
+                                    Cancel
+                                </button>
+                                <button type="button" onclick="saveAdminScheduleChanges()" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-lg transition-colors cursor-pointer">
+                                    Save Timetable
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Sparkle Accent at Bottom Right matching image -->
                 <div class="self-end mt-8 text-slate-600/30 text-5xl pointer-events-none pr-2">
@@ -926,6 +1012,239 @@
             document.getElementById('chapterModal')?.classList.add('hidden');
         }
 
+        // Class Schedule (9:00 AM – 5:00 PM, 45m Lunch, 2 Short Breaks) + Admin Modification
+        const DEFAULT_SCHEDULE_PERIODS = [
+            { id: 1, type: "class", start: "09:00 AM", end: "09:50 AM", duration: "50m", subject: "Mathematics", icon: "fa-solid fa-divide", teacher: "Prof. Ramanujan", room: "Room 302", note: "Calculus & Linear Algebra" },
+            { id: 2, type: "class", start: "09:55 AM", end: "10:45 AM", duration: "50m", subject: "Physics", icon: "fa-solid fa-atom", teacher: "Dr. C.V. Raman", room: "Physics Lab 2", note: "Thermodynamics & Optics" },
+            { id: 3, type: "short_break", start: "10:45 AM", end: "11:00 AM", duration: "15m", subject: "Morning Short Break", icon: "fa-solid fa-mug-hot", teacher: "Campus Recess", room: "Courtyard & Water Stations", note: "Hydration & Organic Fruit Snack" },
+            { id: 4, type: "class", start: "11:00 AM", end: "11:50 AM", duration: "50m", subject: "Chemistry", icon: "fa-solid fa-flask", teacher: "Prof. Marie Curie", room: "Chem Lab 1", note: "Organic Reaction Mechanisms" },
+            { id: 5, type: "class", start: "11:55 AM", end: "12:45 PM", duration: "50m", subject: "English Literature", icon: "fa-solid fa-book-open", teacher: "Dr. R. Tagore", room: "Language Wing 101", note: "Poetry Analysis & Writing Skills" },
+            { id: 6, type: "lunch", start: "12:45 PM", end: "01:30 PM", duration: "45m", subject: "Zero-Waste Lunch Break", icon: "fa-solid fa-utensils", teacher: "Dining Hall", room: "Eco Cafeteria & Garden", note: "Nutritious Hot Meal & Social Relaxation" },
+            { id: 7, type: "class", start: "01:30 PM", end: "02:20 PM", duration: "50m", subject: "Biology & Ecology", icon: "fa-solid fa-dna", teacher: "Dr. H.G. Khorana", room: "Bio Lab 3", note: "Cellular Genetics & Photosynthesis" },
+            { id: 8, type: "class", start: "02:25 PM", end: "03:15 PM", duration: "50m", subject: "Social Studies", icon: "fa-solid fa-earth-americas", teacher: "Prof. Amartya Sen", room: "Social Sciences 208", note: "Indian Constitution & Economics" },
+            { id: 9, type: "short_break", start: "03:15 PM", end: "03:30 PM", duration: "15m", subject: "Afternoon Short Break", icon: "fa-solid fa-leaf", teacher: "Campus Recess", room: "Eco Green Corridor", note: "Fresh Air & Quick Stretching" },
+            { id: 10, type: "class", start: "03:30 PM", end: "04:15 PM", duration: "45m", subject: "Regional Languages (Telugu / Hindi)", icon: "fa-solid fa-language", teacher: "Smt. Sarojini Devi", room: "Seminar Hall A", note: "Prose & Cultural Studies" },
+            { id: 11, type: "class", start: "04:15 PM", end: "05:00 PM", duration: "45m", subject: "Computer Science & Eco-Project", icon: "fa-solid fa-laptop-code", teacher: "Eng. Alan Turing", room: "Eco-Tech Innovation Lab", note: "Algorithm Problem Solving & Lab Work" }
+        ];
+
+        let currentScheduleDay = 'Monday';
+        let scheduleStore = null;
+
+        function initScheduleStore() {
+            try {
+                const saved = localStorage.getItem('ecoclass_schedule_data');
+                if (saved) {
+                    scheduleStore = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+            if (!scheduleStore) {
+                const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                scheduleStore = {};
+                days.forEach(d => {
+                    scheduleStore[d] = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE_PERIODS));
+                });
+            }
+        }
+        initScheduleStore();
+
+        function selectScheduleDay(day) {
+            currentScheduleDay = day;
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            days.forEach(d => {
+                const btn = document.getElementById(`dayTab-${d}`);
+                if (!btn) return;
+                if (d === day) {
+                    btn.className = "px-4 py-2 rounded-2xl bg-white/15 text-white font-semibold text-xs transition-colors cursor-pointer border border-white/15";
+                } else {
+                    btn.className = "px-4 py-2 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 font-semibold text-xs transition-colors cursor-pointer";
+                }
+            });
+            renderScheduleTimeline();
+        }
+
+        function renderScheduleTimeline() {
+            const container = document.getElementById('scheduleTimelineGrid');
+            if (!container) return;
+            const periods = (scheduleStore && scheduleStore[currentScheduleDay]) || DEFAULT_SCHEDULE_PERIODS;
+
+            container.innerHTML = periods.map(p => {
+                if (p.type === 'lunch') {
+                    return `
+                        <div class="bg-gradient-to-r from-amber-950/40 via-orange-950/20 to-slate-900/90 rounded-3xl p-4 sm:p-5 border border-amber-500/30 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center text-xl shrink-0">
+                                    <i class="fa-solid fa-utensils"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold text-[10px] tracking-wide uppercase border border-amber-500/30">Lunch Break (45 min)</span>
+                                        <span class="text-xs text-slate-400">${p.start} – ${p.end}</span>
+                                    </div>
+                                    <h4 class="text-base font-bold text-white mt-1">${escapeHtml(p.subject)}</h4>
+                                    <p class="text-xs text-slate-400">${escapeHtml(p.room)} · ${escapeHtml(p.note)}</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openAdminScheduleModal('${currentScheduleDay}', ${p.id})" class="self-end sm:self-center px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer" title="Admin: Edit this period">
+                                <i class="fa-solid fa-pencil text-[10px]"></i>
+                                <span>Admin Edit</span>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                if (p.type === 'short_break') {
+                    return `
+                        <div class="bg-gradient-to-r from-emerald-950/40 via-teal-950/20 to-slate-900/90 rounded-3xl p-4 sm:p-5 border border-emerald-500/30 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0">
+                                    <i class="${p.icon || 'fa-solid fa-leaf'}"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px] tracking-wide uppercase border border-emerald-500/30">Short Break (15 min)</span>
+                                        <span class="text-xs text-slate-400">${p.start} – ${p.end}</span>
+                                    </div>
+                                    <h4 class="text-base font-bold text-white mt-1">${escapeHtml(p.subject)}</h4>
+                                    <p class="text-xs text-slate-400">${escapeHtml(p.room)} · ${escapeHtml(p.note)}</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openAdminScheduleModal('${currentScheduleDay}', ${p.id})" class="self-end sm:self-center px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer" title="Admin: Edit this period">
+                                <i class="fa-solid fa-pencil text-[10px]"></i>
+                                <span>Admin Edit</span>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                // Academic Class Card
+                return `
+                    <div class="bg-white text-slate-900 rounded-3xl p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-100 hover:shadow-xl transition-all">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl shrink-0">
+                                <i class="${p.icon || 'fa-solid fa-book'}"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200">${p.start} – ${p.end}</span>
+                                    <span class="text-xs text-slate-500 font-medium">${p.duration}</span>
+                                </div>
+                                <h4 class="text-base font-bold text-slate-900 mt-1">${escapeHtml(p.subject)}</h4>
+                                <div class="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
+                                    <span><i class="fa-solid fa-user-tie text-slate-400 mr-1"></i>${escapeHtml(p.teacher)}</span>
+                                    <span>•</span>
+                                    <span><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(p.room)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">Scheduled</span>
+                            <button type="button" onclick="openAdminScheduleModal('${currentScheduleDay}', ${p.id})" class="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer" title="Admin: Change this class">
+                                <i class="fa-solid fa-pencil text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let adminEditingDay = 'Monday';
+
+        function openAdminScheduleModal(day, focusPeriodId) {
+            adminEditingDay = day || currentScheduleDay;
+            const modal = document.getElementById('adminScheduleModal');
+            const select = document.getElementById('adminEditDaySelect');
+            if (select) select.value = adminEditingDay;
+            loadAdminScheduleEditor(adminEditingDay);
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeAdminScheduleModal() {
+            document.getElementById('adminScheduleModal')?.classList.add('hidden');
+        }
+
+        function loadAdminScheduleEditor(day) {
+            adminEditingDay = day;
+            const container = document.getElementById('adminPeriodsEditList');
+            if (!container) return;
+            const periods = (scheduleStore && scheduleStore[day]) || DEFAULT_SCHEDULE_PERIODS;
+
+            container.innerHTML = periods.map((p, idx) => `
+                <div class="p-3.5 rounded-2xl bg-slate-800/90 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-cyan-400 text-xs">Period #${idx + 1} (${p.type === 'lunch' ? 'Lunch 45m' : p.type === 'short_break' ? 'Short Break 15m' : 'Academic Class'})</span>
+                        <div class="flex items-center gap-2">
+                            <label class="text-[11px] text-slate-400">Type:</label>
+                            <select id="adminPeriodType_${p.id}" class="bg-slate-900 border border-white/10 rounded-lg px-2 py-0.5 text-[11px] text-slate-200">
+                                <option value="class" ${p.type === 'class' ? 'selected' : ''}>Class</option>
+                                <option value="short_break" ${p.type === 'short_break' ? 'selected' : ''}>Short Break (15m)</option>
+                                <option value="lunch" ${p.type === 'lunch' ? 'selected' : ''}>Lunch Break (45m)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                        <div>
+                            <label class="text-[10px] text-slate-400">Subject / Title</label>
+                            <input type="text" id="adminSubject_${p.id}" value="${escapeHtml(p.subject)}" class="w-full bg-slate-900 px-2.5 py-1.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400">Faculty / Host</label>
+                            <input type="text" id="adminTeacher_${p.id}" value="${escapeHtml(p.teacher)}" class="w-full bg-slate-900 px-2.5 py-1.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400">Room / Location</label>
+                            <input type="text" id="adminRoom_${p.id}" value="${escapeHtml(p.room)}" class="w-full bg-slate-900 px-2.5 py-1.5 rounded-xl border border-white/10 text-white text-xs focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400">Timing</label>
+                            <div class="flex items-center gap-1">
+                                <input type="text" id="adminStart_${p.id}" value="${p.start}" class="w-1/2 bg-slate-900 px-2 py-1.5 rounded-xl border border-white/10 text-white text-[11px] focus:outline-none text-center">
+                                <span class="text-slate-500">-</span>
+                                <input type="text" id="adminEnd_${p.id}" value="${p.end}" class="w-1/2 bg-slate-900 px-2 py-1.5 rounded-xl border border-white/10 text-white text-[11px] focus:outline-none text-center">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function saveAdminScheduleChanges() {
+            const periods = (scheduleStore && scheduleStore[adminEditingDay]) || DEFAULT_SCHEDULE_PERIODS;
+            periods.forEach(p => {
+                const subInput = document.getElementById(`adminSubject_${p.id}`);
+                const teacherInput = document.getElementById(`adminTeacher_${p.id}`);
+                const roomInput = document.getElementById(`adminRoom_${p.id}`);
+                const startInput = document.getElementById(`adminStart_${p.id}`);
+                const endInput = document.getElementById(`adminEnd_${p.id}`);
+                const typeSelect = document.getElementById(`adminPeriodType_${p.id}`);
+
+                if (subInput) p.subject = subInput.value.trim() || p.subject;
+                if (teacherInput) p.teacher = teacherInput.value.trim() || p.teacher;
+                if (roomInput) p.room = roomInput.value.trim() || p.room;
+                if (startInput) p.start = startInput.value.trim() || p.start;
+                if (endInput) p.end = endInput.value.trim() || p.end;
+                if (typeSelect) p.type = typeSelect.value;
+            });
+
+            localStorage.setItem('ecoclass_schedule_data', JSON.stringify(scheduleStore));
+            closeAdminScheduleModal();
+            renderScheduleTimeline();
+            showToast(`Timetable for ${adminEditingDay} saved successfully by Admin!`);
+        }
+
+        function resetDefaultSchedule() {
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            scheduleStore = {};
+            days.forEach(d => {
+                scheduleStore[d] = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE_PERIODS));
+            });
+            localStorage.removeItem('ecoclass_schedule_data');
+            loadAdminScheduleEditor(adminEditingDay);
+            renderScheduleTimeline();
+            showToast("Schedule reset to default 9:00 AM – 5:00 PM timetable.");
+        }
+
         // Rough Notebooks State & Management
         let roughNotebooks = [
             { id: 1, name: "Physics Problem Scratchpad", pages: 4, lastEdited: "2 hours ago", content: "Kinetic energy derivations:\nKE = 0.5 * m * v^2\nWork-Energy theorem notes..." },
@@ -1131,7 +1450,7 @@
             }, 3000);
         }
 
-        // Switch between Sections (Classnotes, Rough Notes, Text Book, Dashboard)
+        // Switch between Sections (Classnotes, Rough Notes, Text Book, Class Schedule, Dashboard)
         function showSection(section) {
             closeAllMenus();
             const dashboardSection = document.getElementById('dashboardSection');
@@ -1139,12 +1458,14 @@
             const roughnotesSection = document.getElementById('roughnotesSection');
             const notebookDetailSection = document.getElementById('notebookDetailSection');
             const textbookSection = document.getElementById('textbookSection');
+            const scheduleSection = document.getElementById('scheduleSection');
             const roughNotesHeaderAction = document.getElementById('roughNotesHeaderAction');
 
             const navClassnotes = document.getElementById('navClassnotes');
             const navDashboard = document.getElementById('navDashboard');
             const navRoughNotes = document.getElementById('navRoughNotes');
             const navTextBook = document.getElementById('navTextBook');
+            const navSchedule = document.getElementById('navSchedule');
 
             const breadcrumbPrefix = document.getElementById('breadcrumbPrefix');
             const breadcrumbTitle = document.getElementById('breadcrumbTitle');
@@ -1155,10 +1476,11 @@
             if (roughnotesSection) roughnotesSection.classList.add('hidden');
             if (notebookDetailSection) notebookDetailSection.classList.add('hidden');
             if (textbookSection) textbookSection.classList.add('hidden');
+            if (scheduleSection) scheduleSection.classList.add('hidden');
             if (roughNotesHeaderAction) roughNotesHeaderAction.classList.add('hidden');
 
             // Reset nav styles
-            [navClassnotes, navDashboard, navRoughNotes, navTextBook].forEach(el => {
+            [navClassnotes, navDashboard, navRoughNotes, navTextBook, navSchedule].forEach(el => {
                 if (el) el.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors';
             });
 
@@ -1180,6 +1502,12 @@
                 if (breadcrumbTitle) breadcrumbTitle.innerText = 'Text Book';
                 if (navTextBook) navTextBook.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors';
                 selectTextbookCategory('tel');
+            } else if (section === 'schedule') {
+                if (scheduleSection) scheduleSection.classList.remove('hidden');
+                if (breadcrumbPrefix) breadcrumbPrefix.innerText = '';
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Class Schedule (9 AM – 5 PM)';
+                if (navSchedule) navSchedule.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors';
+                selectScheduleDay(currentScheduleDay || 'Monday');
             } else {
                 if (dashboardSection) dashboardSection.classList.remove('hidden');
                 if (breadcrumbPrefix) breadcrumbPrefix.innerText = '';
