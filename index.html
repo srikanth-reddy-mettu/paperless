@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoEd - Paperless Education System Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        eco: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            400: '#22d3ee',
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                            700: '#0e7490',
+                            900: '#164e63',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: 
+                radial-gradient(circle at 18% 40%, rgba(6, 182, 212, 0.42) 0%, transparent 45%),
+                radial-gradient(circle at 52% 35%, rgba(217, 70, 239, 0.38) 0%, transparent 45%),
+                radial-gradient(circle at 82% 48%, rgba(239, 68, 68, 0.42) 0%, transparent 50%),
+                radial-gradient(circle at 45% 12%, rgba(245, 158, 11, 0.28) 0%, transparent 40%),
+                #070913;
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transform-style: preserve-3d;
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+            will-change: transform;
+        }
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.22);
+            box-shadow: 0 20px 40px -15px rgba(6, 182, 212, 0.2), 0 0 30px -10px rgba(217, 70, 239, 0.15);
+        }
+        .glass-input {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(6, 182, 212, 0.7);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.25);
+        }
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="h-full flex items-center justify-center p-4 relative text-slate-100">
+
+    <canvas id="ecoCanvas"></canvas>
+
+    <!-- Main Container -->
+    <div id="mainContainer" class="w-full max-w-5xl z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center transition-all duration-700">
+        
+        <!-- Left Banner: Eco Metrics & Branding -->
+        <div class="lg:col-span-5 space-y-6 text-center lg:text-left">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-sm font-medium animate-float">
+                <i class="fa-solid fa-leaf text-cyan-400"></i> 100% Paperless Campus
+            </div>
+            <h1 class="text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
+                Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-rose-400">EcoClass</span>
+            </h1>
+            <p class="text-slate-300 text-sm lg:text-base leading-relaxed">
+                Empowering the future of education through digital transformation. Save trees, streamline assignments, and collaborate in real-time.
+            </p>
+        </div>
+
+        <!-- Right Card: Interactive Login Box -->
+        <div class="lg:col-span-7">
+            <div class="glass-card p-8 rounded-3xl shadow-2xl relative overflow-hidden backdrop-blur-2xl">
+                
+                <!-- Cosmic Glow Effect matching uploaded palette -->
+                <div class="absolute -top-24 -right-24 w-56 h-56 bg-gradient-to-br from-rose-500/25 via-fuchsia-500/20 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-56 h-56 bg-gradient-to-tr from-cyan-500/25 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="mb-6 relative z-10">
+                    <h2 class="text-2xl font-bold text-white">Sign In</h2>
+                    <p class="text-sm text-slate-400 mt-1">Select your role and enter credentials to continue</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 mb-6 p-1 bg-black/30 rounded-xl border border-white/10 relative z-10">
+                    <button type="button" onclick="setRole('student')" id="roleStudent" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-300 bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-rose-500 text-white shadow-lg shadow-fuchsia-500/25">
+                        <i class="fa-solid fa-graduation-cap"></i> Student
+                    </button>
+                    <button type="button" onclick="setRole('teacher')" id="roleTeacher" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-300 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-chalkboard-user"></i> Teacher
+                    </button>
+                    <button type="button" onclick="setRole('admin')" id="roleAdmin" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-300 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-shield-halved"></i> Admin
+                    </button>
+                </div>
+
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4 relative z-10">
+                    
+                    <!-- Email / Username Field -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5" id="emailLabel">Student ID / Email</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i class="fa-regular fa-envelope"></i>
+                            </span>
+                            <input type="email" id="emailInput" required placeholder="student@ecoclass.edu" 
+                                class="w-full pl-10 pr-4 py-3 rounded-xl glass-input text-sm text-white placeholder-slate-500 focus:outline-none transition-all">
+                        </div>
+                        <p id="emailError" class="text-rose-400 text-xs mt-1 hidden">Please enter a valid email address.</p>
+                    </div>
+
+                    <!-- Password Field -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider">Password</label>
+                            <button type="button" onclick="openForgotPassword()" class="text-xs text-cyan-400 hover:text-cyan-300 transition-colors">Forgot password?</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="passwordInput" required placeholder="••••••••" 
+                                class="w-full pl-10 pr-12 py-3 rounded-xl glass-input text-sm text-white placeholder-slate-500 focus:outline-none transition-all">
+                            <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-white transition-colors">
+                                <i id="toggleIcon" class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        <p id="passwordError" class="text-rose-400 text-xs mt-1 hidden">Password must be at least 6 characters.</p>
+                    </div>
+
+                    <!-- Remember Me & Quick Demo Fill -->
+                    <div class="flex items-center justify-between text-sm py-1">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="rememberMe" class="w-4 h-4 rounded border-slate-600 text-cyan-500 focus:ring-cyan-400 bg-black/30">
+                            <span class="text-slate-300 text-xs">Remember this device</span>
+                        </label>
+                        <button type="button" onclick="fillDemoCredentials()" class="text-xs text-cyan-400 hover:underline">Quick Demo Fill</button>
+                    </div>
+
+                    <!-- Submit Button with Cosmic Gradient matching image -->
+                    <button type="submit" id="submitBtn" class="w-full py-3.5 px-4 bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-rose-500 hover:from-cyan-400 hover:via-fuchsia-400 hover:to-rose-400 text-white font-semibold rounded-xl shadow-lg shadow-fuchsia-500/25 transition-all duration-300 flex items-center justify-center gap-2 group cursor-pointer">
+                        <span>Access Paperless Portal</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                </form>
+
+                <!-- Footer Security Badge -->
+                <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-center gap-2 text-xs text-slate-400 relative z-10">
+                    <i class="fa-solid fa-lock text-cyan-400"></i> Secured 256-Bit SSL Paperless Encryption
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgotModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="glass-card max-md:w-full max-w-md p-6 rounded-3xl shadow-2xl relative border-white/15 animate-float" style="animation-duration: 4s;">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-key text-cyan-400"></i> Reset Password
+                </h3>
+                <button onclick="closeForgotPassword()" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300 mb-4">Enter your registered email address and we'll send you secure digital password reset instructions.</p>
+            <form onsubmit="handlePasswordReset(event)" class="space-y-4">
+                <div>
+                    <input type="email" id="resetEmail" required placeholder="name@ecoclass.edu" class="w-full px-4 py-3 rounded-xl glass-input text-sm text-white placeholder-slate-500 focus:outline-none">
+                </div>
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-rose-500 hover:opacity-90 text-white font-semibold rounded-xl text-sm transition-all shadow-lg cursor-pointer">
+                    Send Reset Link
+                </button>
+            </form>
+            <div id="resetSuccessMsg" class="hidden mt-3 p-3 rounded-xl bg-cyan-500/20 text-cyan-300 text-xs text-center border border-cyan-500/30">
+                Password reset link sent successfully! Check your inbox.
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard View matching after+login.png (Student Workspace) -->
+    <div id="dashboardView" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-2xl hidden flex flex-col p-4 md:p-8 overflow-y-auto">
+        <!-- Top Header matching image -->
+        <div class="mb-6">
+            <h1 class="text-3xl md:text-5xl font-bold tracking-tight text-white">
+                Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-rose-400">EcoClass</span>
+            </h1>
+            <p class="text-slate-300 text-xs md:text-sm mt-1">
+                education through digital transformation. Save trees, streamline assignments, and collaborate in real-time.
+            </p>
+        </div>
+
+        <!-- Main Workspace Container: Left Sidebar + Right Dashboard Panel -->
+        <div class="flex-1 flex flex-col lg:flex-row gap-6 items-stretch relative">
+            
+            <!-- Left Sidebar -->
+            <div id="studentSidebar" class="w-full lg:w-72 shrink-0 bg-slate-900/90 rounded-3xl border border-white/10 p-6 flex flex-col justify-between backdrop-blur-xl shadow-2xl transition-all duration-300">
+                <div>
+                    <!-- Hamburger (3 lines bar) & Greeting -->
+                    <div class="flex items-center justify-between mb-4">
+                        <button type="button" onclick="toggleSidebar()" class="text-slate-300 hover:text-white text-xl p-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer" title="Toggle Sidebar">
+                            <i class="fa-solid fa-bars"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-3 pb-6 border-b border-white/10">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500/30 to-fuchsia-500/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300 text-2xl overflow-hidden shrink-0">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400">Hello</div>
+                            <div class="text-base font-bold text-white leading-tight">Srikanth Reddy</div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Items -->
+                    <nav class="space-y-1 mt-5 text-sm">
+                        <a href="javascript:void(0)" onclick="showSection('classnotes')" id="navClassnotes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors">
+                            <i class="fa-regular fa-file-lines text-cyan-400 w-5"></i>
+                            <span>Classnotes</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showSection('dashboard')" id="navDashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-table-cells-large text-slate-400 w-5"></i>
+                            <span>Dashboard</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showSection('roughnotes')" id="navRoughNotes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-regular fa-note-sticky text-slate-400 w-5"></i>
+                            <span>Rough Notes</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showSection('textbook')" id="navTextBook" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-book-bookmark text-slate-400 w-5"></i>
+                            <span>Text Book</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="toggleAIAssistant()" id="navAIAssistant" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400 w-5"></i>
+                            <span>AI Assistant</span>
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-regular fa-calendar text-slate-400 w-5"></i>
+                            <span>Class Schedule</span>
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-clipboard-list text-slate-400 w-5"></i>
+                            <span>Exam Section</span>
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-list-check text-slate-400 w-5"></i>
+                            <span>Assignments</span>
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-regular fa-comments text-slate-400 w-5"></i>
+                            <span>Discussion Forum</span>
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-regular fa-folder text-slate-400 w-5"></i>
+                            <span>Resources</span>
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-gear text-slate-400 w-5"></i>
+                            <span>Settings</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <!-- Profile & Log Out Footer in Sidebar -->
+                <div class="pt-6 border-t border-white/10 mt-6 space-y-3">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Profile</div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 text-sm">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold text-white">Srikanth Reddy</div>
+                                <a href="#" class="text-[11px] text-cyan-400 hover:underline">View Profile</a>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="location.reload()" class="w-full flex items-center gap-2 pt-2 text-xs text-slate-400 hover:text-rose-400 transition-colors cursor-pointer">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span>Log Out</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Main Panel -->
+            <div class="flex-1 bg-slate-900/80 rounded-3xl border border-white/10 p-6 md:p-8 flex flex-col justify-between backdrop-blur-xl shadow-2xl relative overflow-hidden transition-all duration-300">
+                
+                <div>
+                    <!-- Header Bar inside Panel with 3-lines toggle when sidebar is closed -->
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center gap-3">
+                            <button type="button" id="openSidebarBtn" onclick="toggleSidebar()" class="hidden text-slate-300 hover:text-white text-xl p-2 rounded-xl bg-slate-800/80 border border-white/10 hover:bg-white/10 transition-colors cursor-pointer" title="Open Sidebar">
+                                <i class="fa-solid fa-bars"></i>
+                            </button>
+                            
+                            <!-- Dynamic Section Title / Breadcrumbs -->
+                            <div id="sectionBreadcrumb" class="text-2xl font-bold text-white flex items-center gap-2">
+                                <span id="breadcrumbPrefix" class="text-slate-500">/</span>
+                                <span id="breadcrumbTitle">Classnotes</span>
+                            </div>
+                        </div>
+
+                        <!-- Right action button for Rough Notes matching roughnotes.png -->
+                        <div id="roughNotesHeaderAction" class="hidden">
+                            <button type="button" onclick="toggleCreateNotebookBar()" class="px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold border border-white/20 shadow-lg shadow-cyan-500/10 flex items-center gap-2 text-sm transition-all cursor-pointer">
+                                <i class="fa-solid fa-plus text-xs"></i>
+                                <span>Create New Notebook</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- View 1: Classnotes Subjects Grid matching classnotes.png -->
+                    <div id="classnotesSection">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                            
+                            <!-- 1. Telugu -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 font-bold text-2xl font-sans leading-none">వ</span>
+                                    <h3 class="text-lg font-bold text-slate-900">Telugu</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Literature, Grammar, Poetry</p>
+                            </div>
+
+                            <!-- 2. Hindi -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 font-bold text-2xl font-sans leading-none">हि</span>
+                                    <h3 class="text-lg font-bold text-slate-900">Hindi</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Prose, Poetry, Grammar</p>
+                            </div>
+
+                            <!-- 3. English -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-7 h-7 rounded bg-sky-100 text-sky-600 font-bold text-xs flex items-center justify-center border border-sky-300">ABC</span>
+                                    <h3 class="text-lg font-bold text-slate-900">English</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Literature, Vocabulary, Writing</p>
+                            </div>
+
+                            <!-- 4. Maths -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 text-2xl flex items-center"><i class="fa-solid fa-divide"></i></span>
+                                    <h3 class="text-lg font-bold text-slate-900">Maths</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Algebra, Calculus, Geometry</p>
+                            </div>
+
+                            <!-- 5. Chemistry -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 text-2xl flex items-center"><i class="fa-solid fa-flask"></i></span>
+                                    <h3 class="text-lg font-bold text-slate-900">Chemistry</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Organic, Inorganic, Physical</p>
+                            </div>
+
+                            <!-- 6. Physics -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 text-2xl flex items-center"><i class="fa-solid fa-atom"></i></span>
+                                    <h3 class="text-lg font-bold text-slate-900">Physics</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Mechanics, Thermodynamics, Optics</p>
+                            </div>
+
+                            <!-- 7. Biology -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 text-2xl flex items-center"><i class="fa-solid fa-dna"></i></span>
+                                    <h3 class="text-lg font-bold text-slate-900">Biology</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Botany, Zoology, Genetics</p>
+                            </div>
+
+                            <!-- 8. Social -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 text-2xl flex items-center"><i class="fa-solid fa-earth-americas"></i></span>
+                                    <h3 class="text-lg font-bold text-slate-900">Social</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">History, Geography, Civics</p>
+                            </div>
+
+                            <!-- 9. Computer -->
+                            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-center h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sky-500 text-2xl flex items-center"><i class="fa-solid fa-laptop"></i></span>
+                                    <h3 class="text-lg font-bold text-slate-900">Computer</h3>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">Programming, Algorithms, Theory</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- View 2: Dashboard Overview matching after+login.png -->
+                    <div id="dashboardSection" class="hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                            
+                            <!-- Classnotes Card (Clicking opens classnotes subjects view) -->
+                            <div onclick="showSection('classnotes')" class="bg-white text-slate-900 rounded-3xl p-6 shadow-xl flex flex-col justify-between h-48 hover:shadow-2xl hover:-translate-y-1 transition-all cursor-pointer">
+                                <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl">
+                                    <i class="fa-solid fa-file-lines"></i>
+                                </div>
+                                <span class="text-xl font-bold text-slate-900">Classnotes</span>
+                            </div>
+
+                            <!-- Personal Assistant Card -->
+                            <div onclick="toggleAIAssistant()" class="bg-white text-slate-900 rounded-3xl p-6 shadow-xl flex flex-col justify-between h-48 hover:shadow-2xl hover:-translate-y-1 transition-all cursor-pointer">
+                                <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                </div>
+                                <span class="text-xl font-bold text-slate-900">Personal Assistant</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- View 3: Rough Notes Section matching roughnotes.png and image.png -->
+                    <div id="roughnotesSection" class="hidden space-y-6">
+                        <!-- Embedded Creation Card matching image.png (revealed upon clicking Create New Notebook) -->
+                        <div id="createNotebookCard" class="hidden p-8 sm:p-10 rounded-3xl bg-[#0b101b] border border-slate-800 shadow-2xl flex items-center justify-center transition-all duration-300">
+                            <div class="w-full max-w-xl flex items-center gap-3 px-4 py-2 bg-[#0f172a]/80 rounded-2xl border border-slate-700/70 shadow-inner">
+                                <input type="text" id="notebookNameInput" placeholder="Enter Notebook Name" 
+                                    class="flex-1 bg-transparent py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none"
+                                    onkeydown="if(event.key === 'Enter') createRoughNote()">
+                                <button type="button" onclick="createRoughNote()" class="px-6 py-2 rounded-xl bg-[#1e293b] hover:bg-[#334155] text-white text-sm font-semibold border border-slate-700 shadow transition-colors cursor-pointer shrink-0">
+                                    Create
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Notebook Cards Grid (styled like classnote subjects) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Your Rough Notebooks</h3>
+                                <span id="notebooksCountBadge" class="text-xs text-cyan-400 font-medium">0 notebooks</span>
+                            </div>
+
+                            <div id="notebooksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- View 4: Notebook Detail Viewer -->
+                    <div id="notebookDetailSection" class="hidden space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-slate-900/80 rounded-2xl border border-white/10">
+                            <div class="flex items-center gap-3">
+                                <button type="button" onclick="showSection('roughnotes')" class="text-slate-400 hover:text-white text-sm flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-arrow-left"></i>
+                                    <span>All Rough Notes</span>
+                                </button>
+                                <span class="text-slate-600">|</span>
+                                <h3 id="currentNotebookTitle" class="text-lg font-bold text-white">Notebook Title</h3>
+                            </div>
+
+                            <!-- 3 bars menu inside opened roughnote (ONLY Share and Delete as requested) -->
+                            <div class="relative">
+                                <button type="button" onclick="toggleDetailMenu()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm border border-white/10 transition-colors cursor-pointer" title="Notebook Options">
+                                    <i class="fa-solid fa-bars"></i>
+                                </button>
+                                <div id="detailMenuDropdown" class="hidden absolute right-0 top-11 z-30 w-36 bg-slate-900 border border-white/15 rounded-2xl p-1.5 shadow-2xl backdrop-blur-xl text-xs space-y-1">
+                                    <button type="button" onclick="shareCurrentNotebook()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition-colors text-left cursor-pointer">
+                                        <i class="fa-solid fa-share-nodes text-sky-400"></i>
+                                        <span>Share</span>
+                                    </button>
+                                    <button type="button" onclick="deleteCurrentNotebook()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors text-left cursor-pointer">
+                                        <i class="fa-solid fa-trash"></i>
+                                        <span>Delete</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notebook digital sheet -->
+                        <div class="bg-white rounded-3xl p-6 sm:p-8 text-slate-900 shadow-2xl min-h-[350px] relative">
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-200 text-xs text-slate-500">
+                                <span>Zero-Waste Digital Rough Sheet</span>
+                                <span id="autoSavedTime">Saved automatically</span>
+                            </div>
+                            <textarea id="notebookContentArea" placeholder="Start typing rough calculations, thoughts, formulas, or study notes..." 
+                                class="w-full h-72 pt-4 bg-transparent resize-none text-slate-800 placeholder-slate-400 text-sm leading-relaxed focus:outline-none font-mono"
+                                oninput="saveCurrentNoteContent()"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- View 5: Text Book Section matching image.png -->
+                    <div id="textbookSection" class="hidden flex flex-col md:flex-row gap-6 items-stretch">
+                        
+                        <!-- Left Sub-Panel: Categories -->
+                        <div class="w-full md:w-56 shrink-0 bg-slate-900/90 rounded-3xl border border-white/10 p-5 shadow-2xl backdrop-blur-xl">
+                            <h2 class="text-xl font-bold text-white mb-4 px-2">Categories</h2>
+                            <div class="space-y-1.5" id="textbookCategoriesList">
+                                <button type="button" onclick="selectTextbookCategory('tel')" id="catBtn-tel" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-white/10 text-white font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 font-bold text-xs flex items-center justify-center border border-sky-400/30">Tel</span>
+                                    <span>Tel</span>
+                                </button>
+                                <button type="button" onclick="selectTextbookCategory('hindi')" id="catBtn-hindi" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 font-bold text-xs flex items-center justify-center border border-purple-400/30">हि</span>
+                                    <span>Hindi</span>
+                                </button>
+                                <button type="button" onclick="selectTextbookCategory('eng')" id="catBtn-eng" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 font-bold text-xs flex items-center justify-center border border-blue-400/30">ABC</span>
+                                    <span>Eng</span>
+                                </button>
+                                <button type="button" onclick="selectTextbookCategory('mat')" id="catBtn-mat" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 font-bold text-base flex items-center justify-center border border-emerald-400/30">∑</span>
+                                    <span>Mat</span>
+                                </button>
+                                <button type="button" onclick="selectTextbookCategory('bio')" id="catBtn-bio" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-400 text-sm flex items-center justify-center border border-teal-400/30"><i class="fa-solid fa-dna"></i></span>
+                                    <span>Bio</span>
+                                </button>
+                                <button type="button" onclick="selectTextbookCategory('phy')" id="catBtn-phy" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 text-sm flex items-center justify-center border border-indigo-400/30"><i class="fa-solid fa-atom"></i></span>
+                                    <span>Phy</span>
+                                </button>
+                                <button type="button" onclick="selectTextbookCategory('chem')" id="catBtn-chem" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 text-sm flex items-center justify-center border border-rose-400/30"><i class="fa-solid fa-flask"></i></span>
+                                    <span>Chem</span>
+                                </button>
+                                <button type="button" onclick="selectTextbookCategory('social')" id="catBtn-social" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer">
+                                    <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 text-sm flex items-center justify-center border border-amber-400/30"><i class="fa-solid fa-earth-americas"></i></span>
+                                    <span>Social</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Chapter Distribution -->
+                        <div class="flex-1">
+                            <h2 class="text-xl font-bold text-white mb-4">Chapter Distribution</h2>
+                            <div id="chaptersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <!-- 12 Chapter Cards dynamically rendered -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chapter Details Modal -->
+                <div id="chapterModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+                    <div class="bg-slate-900 border border-white/20 rounded-3xl max-w-2xl w-full p-6 text-white shadow-2xl space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                            <h3 id="modalChapterTitle" class="text-lg font-bold text-cyan-300">Chapter Title</h3>
+                            <button type="button" onclick="closeChapterModal()" class="text-slate-400 hover:text-white text-lg cursor-pointer">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <div class="space-y-3 text-sm text-slate-300 max-h-96 overflow-y-auto pr-2">
+                            <p id="modalChapterDesc" class="leading-relaxed"></p>
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                                <h4 class="font-semibold text-white text-xs uppercase tracking-wider">Zero-Paper Digital Textbook Reader</h4>
+                                <p class="text-xs text-slate-400">Complete curriculum chapters with interactive summaries, key terminology, study problems, and real-time audio explanation support.</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-end pt-3 border-t border-white/10">
+                            <button type="button" onclick="closeChapterModal()" class="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer">
+                                Close Reader
+                            </button>
+                        </div>
+                    </div>
+
+                <!-- Sparkle Accent at Bottom Right matching image -->
+                <div class="self-end mt-8 text-slate-600/30 text-5xl pointer-events-none pr-2">
+                    <i class="fa-solid fa-sparkle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EcoClass Assistant Floating Chat Widget matching image.png -->
+    <div id="aiAssistantWidget" class="hidden fixed bottom-6 right-6 z-50 w-96 max-w-[94vw] h-[560px] max-h-[85vh] bg-white rounded-3xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden font-sans transition-all duration-300">
+        
+        <!-- Header matching image.png with dark teal background -->
+        <div class="bg-[#145365] px-4 py-3.5 flex items-center justify-between text-white shrink-0 shadow-md">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center text-[#145365] text-lg font-bold shadow shrink-0">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm leading-tight text-white">EcoClass Assistant</h3>
+                    <div class="flex items-center gap-1.5 text-[11px] text-teal-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Online · Llama 3.3 70B</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1 text-slate-200">
+                <button type="button" onclick="clearAIAssistantChat()" class="p-1.5 rounded-lg hover:bg-white/10 text-xs transition-colors cursor-pointer" title="Clear Chat">
+                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                </button>
+                <button type="button" onclick="toggleAIAssistant()" class="p-1.5 rounded-lg hover:bg-white/10 text-sm transition-colors cursor-pointer" title="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat Messages Area matching image.png -->
+        <div id="aiChatMessages" class="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50 text-slate-800 text-sm leading-relaxed">
+            
+            <!-- Welcome Message 1 matching image.png -->
+            <div class="flex items-start gap-2.5">
+                <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 text-xs shrink-0 mt-0.5">
+                    <i class="fa-solid fa-seedling"></i>
+                </div>
+                <div class="bg-white p-3 rounded-2xl rounded-tl-sm shadow-sm border border-slate-200/70 text-slate-800 text-xs sm:text-sm">
+                    Hi! Welcome to EcoClass Assistant. I'll be assisting you here today.
+                </div>
+            </div>
+
+            <!-- Welcome Message 2 with Suggestion Buttons matching image.png -->
+            <div class="flex items-start gap-2.5">
+                <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 text-xs shrink-0 mt-0.5">
+                    <i class="fa-solid fa-seedling"></i>
+                </div>
+                <div class="space-y-3 max-w-[88%]">
+                    <div class="bg-white p-3 rounded-2xl rounded-tl-sm shadow-sm border border-slate-200/70 text-slate-800 text-xs sm:text-sm">
+                        How can I help you today?
+                    </div>
+
+                    <!-- Suggestion Chips matching image.png -->
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="sendQuickPrompt('Explain a Topic in simple terms')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                            Explain a Topic
+                        </button>
+                        <button type="button" onclick="sendQuickPrompt('Give me a daily study schedule')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                            Study Schedule
+                        </button>
+                        <button type="button" onclick="sendQuickPrompt('Summarize key points for upcoming exam')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                            Summarize Notes
+                        </button>
+                        <button type="button" onclick="sendQuickPrompt('What are effective exam preparation tips?')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                            Exam Preparation
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Messages will be appended here -->
+        </div>
+
+        <!-- Chat Input Footer matching image.png -->
+        <div class="p-3 bg-white border-t border-slate-200 shrink-0">
+            <form id="aiChatForm" onsubmit="handleSendAIMessage(event)" class="flex items-center gap-2">
+                <input type="text" id="aiChatInput" placeholder="Ask EcoClass Assistant..." autocomplete="off"
+                    class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-900 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#145365]/30">
+                <button type="button" onclick="insertEmoji('😊')" class="text-slate-400 hover:text-slate-600 text-base p-1.5 cursor-pointer" title="Emoji">
+                    😊
+                </button>
+                <button type="submit" id="aiSendBtn" class="w-9 h-9 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white flex items-center justify-center transition-colors shadow cursor-pointer shrink-0" title="Send Message">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </form>
+            <div class="text-[10px] text-center text-slate-400 mt-2 font-medium">
+                Chat <span class="text-amber-500 font-bold">⚡</span> by EcoClass
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state for selected role
+        let currentRole = 'student';
+
+        function setRole(role) {
+            currentRole = role;
+            const studentBtn = document.getElementById('roleStudent');
+            const teacherBtn = document.getElementById('roleTeacher');
+            const adminBtn = document.getElementById('roleAdmin');
+            const emailLabel = document.getElementById('emailLabel');
+            const emailInput = document.getElementById('emailInput');
+
+            // Reset buttons
+            [studentBtn, teacherBtn, adminBtn].forEach(btn => {
+                btn.className = "py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-300 text-slate-300 hover:text-white";
+            });
+
+            // Activate chosen role with the cosmic gradient from image
+            const activeBtn = document.getElementById(`role${role.charAt(0).toUpperCase() + role.slice(1)}`);
+            activeBtn.className = "py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-300 bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-rose-500 text-white shadow-lg shadow-fuchsia-500/25";
+
+            // Update placeholder & labels based on role
+            if (role === 'student') {
+                emailLabel.innerText = "Student ID / Email";
+                emailInput.placeholder = "student@ecoclass.edu";
+            } else if (role === 'teacher') {
+                emailLabel.innerText = "Faculty Email";
+                emailInput.placeholder = "professor@ecoclass.edu";
+            } else {
+                emailLabel.innerText = "Administrator Username";
+                emailInput.placeholder = "admin@ecoclass.edu";
+            }
+        }
+
+        // Toggle Sidebar visibility (3 lines bar button)
+        function toggleSidebar() {
+            const sidebar = document.getElementById('studentSidebar');
+            const openBtn = document.getElementById('openSidebarBtn');
+            if (sidebar.classList.contains('hidden')) {
+                sidebar.classList.remove('hidden');
+                if (openBtn) openBtn.classList.add('hidden');
+            } else {
+                sidebar.classList.add('hidden');
+                if (openBtn) openBtn.classList.remove('hidden');
+            }
+        }
+
+        // Textbook Data & Category Management matching image.png
+        const textbookData = {
+            tel: {
+                name: "Telugu",
+                chapters: [
+                    { id: 1, title: "అధ్యాయం 1: భాషా నిర్మాణం", desc: "భాషా నిర్మాణం. Language Structure. Bhasha Nirmam... వర్ణమాల, అచ్చులు, హల్లులు మరియు పదజాలం." },
+                    { id: 2, title: "అధ్యాయం 2: వ్యాకరణం", desc: "వ్యాకరణం -> సంధులు, సమాసాలు మరియు విభక్తుల ప్రాథమిక విశ్లేషణ." },
+                    { id: 3, title: "అధ్యాయం 3: కవి పరిచయం", desc: "కవి పరిచయం - ప్రసిద్ధ ప్రాచీన మరియు ఆధునిక తెలుగు సాహితీవేత్తలు." },
+                    { id: 4, title: "అధ్యాయం 4: పద్య రత్నాలు", desc: "పద్య రత్నాలు - నైతిక విలువలు మరియు శతక పద్యాల సమగ్ర తాత్పర్యాలు." },
+                    { id: 5, title: "అధ్యాయం 5: ప్రాచీన సాహిత్యం", desc: "ప్రాచీన సాహిత్యం - ఇతిహాసాలు, కావ్యాలు మరియు పురాణాల అధ్యయనం." },
+                    { id: 6, title: "అధ్యాయం 6: ఆధునిక కవిత్వం", desc: "ఆధునిక కవిత్వం - సమాజ చైతన్యం, అభ్యుదయ భావాలు మరియు వచన కవితలు." },
+                    { id: 7, title: "అధ్యాయం 7: సంస్కృతి", desc: "తెలుగు సంస్కృతి, రాష్ట్ర పండుగలు మరియు సంప్రదాయాల ప్రాముఖ్యత." },
+                    { id: 8, title: "అధ్యాయం 8: జాతీయాలు", desc: "జాతీయాలు, సామెతలు మరియు పొడుపు కథల సమగ్ర వినియోగం." },
+                    { id: 9, title: "అధ్యాయం 9: లేఖారచన", desc: "లేఖారచన పద్ధతులు - అధికారిక, కార్యాలయ మరియు స్నేహపూర్వక లేఖలు." },
+                    { id: 10, title: "అధ్యాయం 10: వ్యాస రచన", desc: "వ్యాస రచన విధానం - సమకాలీన సామాజిక అంశాలపై లోతైన విశ్లేషణ." },
+                    { id: 11, title: "అధ్యాయం 11: ప్రాజెక్ట్ వర్క్", desc: "ప్రాజెక్ట్ వర్క్ - పర్యావరణ పరిరక్షణ మరియు సృజనాత్మక పరిశీలన." },
+                    { id: 12, title: "అధ్యాయం 12: రివిజన్", desc: "వార్షిక సమగ్ర పునశ్చరణ మరియు మునుపటి పరీక్ష ప్రశ్నపత్రాల సాధన." }
+                ]
+            },
+            hindi: {
+                name: "Hindi",
+                chapters: [
+                    { id: 1, title: "अध्याय 1: वर्णमाला एवं वर्तनी", desc: "स्वर, व्यंजन, मात्राएँ एवं हिंदी भाषा का संरचनात्मक आधार।" },
+                    { id: 2, title: "अध्याय 2: शब्द भेद एवं व्याकरण", desc: "संज्ञा, सर्वनाम, विशेषण एवं क्रिया के विभिन्न रूप।" },
+                    { id: 3, title: "अध्याय 3: दोहे एवं कविताएँ", desc: "कबीर, तुलसी एवं सूरदास के प्रसिद्ध दोहे और भावार्थ।" },
+                    { id: 4, title: "अध्याय 4: गद्य संकलन", desc: "प्रेरणादायक कहानियाँ और महान विभूतियों के जीवन चरित्र।" },
+                    { id: 5, title: "अध्याय 5: संधि एवं समास", desc: "व्याकरण नियम, महत्वपूर्ण उदाहरण एवं अभ्यास प्रश्न।" },
+                    { id: 6, title: "अध्याय 6: आधुनिक कविता", desc: "राष्ट्रप्रेम, प्रकृति सौंदर्य एवं सामाजिक चेतना पर आधारित।" },
+                    { id: 7, title: "अध्याय 7: मुहावरे और लोकोक्तियाँ", desc: "दैनिक जीवन में मुहावरों और लोकोक्तियों का सटीक प्रयोग।" },
+                    { id: 8, title: "अध्याय 8: संवाद एवं संवाद कला", desc: "अभिव्यक्ति कौशल, संवाद लेखन एवं नाट्य रूपान्तरण।" },
+                    { id: 9, title: "अध्याय 9: पत्र लेखन", desc: "औपचारिक और अनौपचारिक पत्र लेखन का मानक प्रारूप।" },
+                    { id: 10, title: "अध्याय 10: निबंध रचना", desc: "समसामयिक और वैचारिक विषयों पर निबंध लेखन।" },
+                    { id: 11, title: "अध्याय 11: परियोजना कार्य", desc: "रचनात्मक कार्य, शोध आधारित असाइनमेंट और प्रस्तुति।" },
+                    { id: 12, title: "अध्याय 12: पुनरावलोकन", desc: "संपूर्ण पाठ्यक्रम का वार्षिक अभ्यास और मॉडल पेपर।" }
+                ]
+            },
+            eng: {
+                name: "English",
+                chapters: [
+                    { id: 1, title: "Chapter 1: The Portrait of a Lady", desc: "Narrative prose, bond between author and grandmother, vocabulary expansion." },
+                    { id: 2, title: "Chapter 2: A Photograph", desc: "Poetic analysis, themes of nostalgia, transient human life, and silence." },
+                    { id: 3, title: "Chapter 3: Grammar Essentials", desc: "Advanced tenses, subject-verb concord, active & passive voice syntax." },
+                    { id: 4, title: "Chapter 4: The Voice of the Rain", desc: "Cyclic nature of precipitation, personification, atmospheric imagery." },
+                    { id: 5, title: "Chapter 5: Discovering Tut: The Saga", desc: "Historical archaeology, modern forensic CT scan analysis and royal mysteries." },
+                    { id: 6, title: "Chapter 6: Childhood & Youth", desc: "Philosophical exploration of innocence, maturity, and individual identity." },
+                    { id: 7, title: "Chapter 7: The Adventure", desc: "Speculative narrative, parallel historical outcomes, catastrophic bifurcations." },
+                    { id: 8, title: "Chapter 8: Silk Road Journey", desc: "Travelogue through Tibet, high-altitude challenges and pilgrimage paths." },
+                    { id: 9, title: "Chapter 9: Formal Letter Writing", desc: "Official correspondence, editorial letters, inquiry and complaint layouts." },
+                    { id: 10, title: "Chapter 10: Analytical Essay", desc: "Thesis-driven exposition, textual evidence synthesis, cohesive transitions." },
+                    { id: 11, title: "Chapter 11: Speech & Debate", desc: "Rhetorical strategies, persuasive language, audience engagement techniques." },
+                    { id: 12, title: "Chapter 12: Term Revision", desc: "Unseen reading comprehension, error spotting drills, sample board questions." }
+                ]
+            },
+            mat: {
+                name: "Maths",
+                chapters: [
+                    { id: 1, title: "Chapter 1: Sets & Relations", desc: "Venn representations, Cartesian products, equivalence relations and domain." },
+                    { id: 2, title: "Chapter 2: Trigonometric Functions", desc: "Unit circle definitions, compound angles, transformation formulas." },
+                    { id: 3, title: "Chapter 3: Complex Numbers", desc: "Argand plane, modulus-amplitude form, fundamental theorem of algebra." },
+                    { id: 4, title: "Chapter 4: Linear Inequalities", desc: "Algebraic solutions, 2D coordinate plane graphical feasibility regions." },
+                    { id: 5, title: "Chapter 5: Permutations & Combinations", desc: "Fundamental counting principle, factorial notation, nPr and nCr applications." },
+                    { id: 6, title: "Chapter 6: Binomial Theorem", desc: "Positive integral indices expansion, general and middle terms." },
+                    { id: 7, title: "Chapter 7: Sequences & Series", desc: "Arithmetic, geometric progressions, sum of n natural numbers." },
+                    { id: 8, title: "Chapter 8: Straight Lines", desc: "Slope of lines, intercept and normal forms, angle between two lines." },
+                    { id: 9, title: "Chapter 9: Conic Sections", desc: "Standard equations of parabola, ellipse, hyperbola, and circle eccentricities." },
+                    { id: 10, title: "Chapter 10: Limits & Derivatives", desc: "Intuitive limits, indeterminate forms, product and quotient rules of calculus." },
+                    { id: 11, title: "Chapter 11: Statistics", desc: "Measures of dispersion, mean deviation, variance and standard deviation." },
+                    { id: 12, title: "Chapter 12: Probability", desc: "Sample spaces, axiomatic probability, addition and multiplication theorems." }
+                ]
+            },
+            bio: {
+                name: "Biology",
+                chapters: [
+                    { id: 1, title: "Chapter 1: The Living World", desc: "Characteristics of living organisms, binomial nomenclature, taxonomic hierarchy." },
+                    { id: 2, title: "Chapter 2: Biological Classification", desc: "Whittaker five-kingdom system, kingdom Monera, Protista and Fungi." },
+                    { id: 3, title: "Chapter 3: Plant Kingdom", desc: "Algae, bryophytes, pteridophytes, gymnosperms, angiosperms life cycles." },
+                    { id: 4, title: "Chapter 4: Animal Kingdom", desc: "Symmetry, coelom, non-chordate phyla to mammalian chordates." },
+                    { id: 5, title: "Chapter 5: Cell: Unit of Life", desc: "Cell theory, prokaryotic vs eukaryotic organelles, endomembrane system." },
+                    { id: 6, title: "Chapter 6: Biomolecules", desc: "Carbohydrates, proteins, nucleic acids, lipids and enzyme catalysis." },
+                    { id: 7, title: "Chapter 7: Cell Cycle & Division", desc: "Interphase, mitosis phases, meiosis reductional division and crossing over." },
+                    { id: 8, title: "Chapter 8: Photosynthesis", desc: "Pigments, light reactions, photophosphorylation, Calvin C3 & C4 pathways." },
+                    { id: 9, title: "Chapter 9: Respiration in Plants", desc: "Glycolysis, citric acid cycle, electron transport chain, ATP yield." },
+                    { id: 10, title: "Chapter 10: Plant Growth", desc: "Phytohormones: auxins, gibberellins, cytokinins, photoperiodism." },
+                    { id: 11, title: "Chapter 11: Neural Control", desc: "Neuron anatomy, action potential conduction, central and peripheral nervous system." },
+                    { id: 12, title: "Chapter 12: Chemical Coordination", desc: "Endocrine glands: pituitary, thyroid, adrenal, pancreas and hormone mechanisms." }
+                ]
+            },
+            phy: {
+                name: "Physics",
+                chapters: [
+                    { id: 1, title: "Chapter 1: Units & Measurements", desc: "SI base units, dimensional analysis, propagation of errors, significant digits." },
+                    { id: 2, title: "Chapter 2: Motion in Straight Line", desc: "Position-time relations, instantaneous velocity, kinematic calculus equations." },
+                    { id: 3, title: "Chapter 3: Motion in a Plane", desc: "Vector algebra, relative velocity in 2D, projectile trajectory, uniform circular motion." },
+                    { id: 4, title: "Chapter 4: Laws of Motion", desc: "Newtonian dynamics, inertia, momentum conservation, friction on banked roads." },
+                    { id: 5, title: "Chapter 5: Work, Energy & Power", desc: "Work-energy theorem, conservative forces, potential energy, elastic collisions." },
+                    { id: 6, title: "Chapter 6: Rotational Motion", desc: "Center of mass, torque, angular momentum conservation, moment of inertia." },
+                    { id: 7, title: "Chapter 7: Gravitation", desc: "Newton's universal law, acceleration due to gravity variation, escape velocity." },
+                    { id: 8, title: "Chapter 8: Mechanical Properties of Solids", desc: "Stress-strain curve, Hooke's modulus, elasticity, tensile strength." },
+                    { id: 9, title: "Chapter 9: Fluid Mechanics", desc: "Hydrostatic pressure, Pascal's principle, continuity equation, Bernoulli theorem." },
+                    { id: 10, title: "Chapter 10: Thermal Properties", desc: "Thermal expansion, calorimetry, latent heat, Stefan-Boltzmann law." },
+                    { id: 11, title: "Chapter 11: Thermodynamics", desc: "First and second laws, isothermal and adiabatic processes, Carnot efficiency." },
+                    { id: 12, title: "Chapter 12: Oscillations & Waves", desc: "Simple harmonic motion, phase, forced oscillations, resonance and Doppler effect." }
+                ]
+            },
+            chem: {
+                name: "Chemistry",
+                chapters: [
+                    { id: 1, title: "Chapter 1: Basic Concepts", desc: "Mole concept, molar mass, empirical formulas, stoichiometric limiting reagents." },
+                    { id: 2, title: "Chapter 2: Structure of Atom", desc: "Bohr model, de Broglie wavelength, Heisenberg principle, orbital quantum numbers." },
+                    { id: 3, title: "Chapter 3: Periodic Classification", desc: "Periodic trends in atomic radii, ionization enthalpy, electron gain and electronegativity." },
+                    { id: 4, title: "Chapter 4: Chemical Bonding", desc: "Lewis octet rule, VSEPR molecular geometry, valence bond hybridization, MO theory." },
+                    { id: 5, title: "Chapter 5: Thermodynamics", desc: "First law, enthalpy, Hess cycle, entropy criteria, Gibbs free energy spontaneity." },
+                    { id: 6, title: "Chapter 6: Equilibrium", desc: "Law of mass action, Le Chatelier principle, ionic equilibria, pH and buffer solutions." },
+                    { id: 7, title: "Chapter 7: Redox Reactions", desc: "Oxidation numbers, balancing by ion-electron method, electrochemical cell setups." },
+                    { id: 8, title: "Chapter 8: Organic Chemistry Fundamentals", desc: "IUPAC nomenclature, electronic displacements, inductive effect, resonance, carbocations." },
+                    { id: 9, title: "Chapter 9: Hydrocarbons", desc: "Alkanes, alkenes, alkynes synthesis, Markovnikov addition, aromatic stability." },
+                    { id: 10, title: "Chapter 10: Environmental Chemistry", desc: "Tropospheric pollutants, acid rain, greenhouse effect, green chemical metrics." },
+                    { id: 11, title: "Chapter 11: Solid State & Solutions", desc: "Crystal lattices, unit cells, Raoult law, colligative properties and van 't Hoff factor." },
+                    { id: 12, title: "Chapter 12: Electrochemistry Principles", desc: "Standard electrode potentials, Nernst equation, electrolytic conductance, Faraday laws." }
+                ]
+            },
+            social: {
+                name: "Social",
+                chapters: [
+                    { id: 1, title: "Chapter 1: Rise of Nationalism in Europe", desc: "French Revolution legacy, liberalism, romantic nationalism, unification of Germany and Italy." },
+                    { id: 2, title: "Chapter 2: Nationalism in India", desc: "First World War impact, Satyagraha, Non-Cooperation, Civil Disobedience, Quit India." },
+                    { id: 3, title: "Chapter 3: The Making of Global World", desc: "Pre-modern trade, silk routes, 19th-century colonialism, Great Depression recovery." },
+                    { id: 4, title: "Chapter 4: Resources & Development", desc: "Resource planning in India, land degradation mitigation, soil conservation methods." },
+                    { id: 5, title: "Chapter 5: Forest & Wildlife Resources", desc: "Biodiversity conservation, sacred groves, community forest management, Wildlife Act." },
+                    { id: 6, title: "Chapter 6: Water Resources", desc: "Multi-purpose river valley projects, integrated water management, rooftop harvesting." },
+                    { id: 7, title: "Chapter 7: Agriculture Systems", desc: "Subsistence vs commercial farming, major food crops, technological agrarian reforms." },
+                    { id: 8, title: "Chapter 8: Minerals & Energy Resources", desc: "Mode of occurrence of minerals, conventional coal and petroleum, solar and wind power." },
+                    { id: 9, title: "Chapter 9: Power Sharing", desc: "Belgian constitutional accommodation, Sri Lankan majoritarian crisis, democratic necessity." },
+                    { id: 10, title: "Chapter 10: Federalism in Practice", desc: "Union, State and Concurrent lists, linguistic state reorganization, local self-governance." },
+                    { id: 11, title: "Chapter 11: Money & Credit", desc: "Double coincidence of wants, commercial bank functions, Self-Help Groups (SHGs)." },
+                    { id: 12, title: "Chapter 12: Globalization & Economy", desc: "Multinational Corporations (MNCs), Foreign direct investment, WTO and fair globalization." }
+                ]
+            }
+        };
+
+        let currentTextbookCat = 'tel';
+
+        function selectTextbookCategory(cat) {
+            currentTextbookCat = cat;
+            const cats = ['tel', 'hindi', 'eng', 'mat', 'bio', 'phy', 'chem', 'social'];
+            cats.forEach(c => {
+                const btn = document.getElementById(`catBtn-${c}`);
+                if (!btn) return;
+                if (c === cat) {
+                    btn.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-white/10 text-white font-medium text-sm transition-colors text-left cursor-pointer border border-white/10";
+                } else {
+                    btn.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-slate-300 hover:text-white hover:bg-white/5 font-medium text-sm transition-colors text-left cursor-pointer";
+                }
+            });
+            renderTextbookChapters(cat);
+        }
+
+        function renderTextbookChapters(cat) {
+            const data = textbookData[cat] || textbookData['tel'];
+            const grid = document.getElementById('chaptersGrid');
+            if (!grid) return;
+
+            grid.innerHTML = data.chapters.map((ch, idx) => `
+                <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-between h-48 border ${idx === 0 ? 'border-2 border-sky-500' : 'border-slate-100'} hover:shadow-xl transition-all">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2">${ch.title}</h3>
+                        <p class="text-xs text-slate-500 mt-2 line-clamp-3">${ch.desc}</p>
+                    </div>
+                    <button type="button" onclick="openChapterDetails('${escapeHtml(ch.title)}', '${escapeHtml(ch.desc)}')" class="w-full py-2 px-4 rounded-xl bg-[#131b2e] hover:bg-[#1f2d4d] text-white text-xs font-semibold text-center transition-colors cursor-pointer">
+                        View Details
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function openChapterDetails(title, desc) {
+            const modal = document.getElementById('chapterModal');
+            if (!modal) return;
+            document.getElementById('modalChapterTitle').innerText = title;
+            document.getElementById('modalChapterDesc').innerText = desc;
+            modal.classList.remove('hidden');
+        }
+
+        function closeChapterModal() {
+            document.getElementById('chapterModal')?.classList.add('hidden');
+        }
+
+        // Rough Notebooks State & Management
+        let roughNotebooks = [
+            { id: 1, name: "Physics Problem Scratchpad", pages: 4, lastEdited: "2 hours ago", content: "Kinetic energy derivations:\nKE = 0.5 * m * v^2\nWork-Energy theorem notes..." },
+            { id: 2, name: "Maths Rough Calculations", pages: 8, lastEdited: "Yesterday", content: "Integration by parts formula:\nint(u * dv) = u*v - int(v * du)\nChecked question 4 on page 82." },
+            { id: 3, name: "History Essay Brainstorming", pages: 2, lastEdited: "3 days ago", content: "Key arguments for industrial revolution:\n1. Steam engine innovations\n2. Urbanization shifts\n3. Trade route expansions" }
+        ];
+        let activeNotebookId = null;
+
+        function renderRoughNotebooks() {
+            const grid = document.getElementById('notebooksGrid');
+            const countBadge = document.getElementById('notebooksCountBadge');
+            if (countBadge) countBadge.innerText = `${roughNotebooks.length} notebooks`;
+            if (!grid) return;
+
+            if (roughNotebooks.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center text-slate-400">
+                        <i class="fa-regular fa-note-sticky text-4xl mb-3 text-slate-500"></i>
+                        <p class="text-sm">No rough notebooks created yet.</p>
+                        <p class="text-xs text-slate-500 mt-1">Type a name above and click "Create" to start your first zero-paper rough note.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = roughNotebooks.map(n => `
+                <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex items-center justify-between h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100 relative group" onclick="openNotebookDetail(${n.id})">
+                    <div class="flex items-center gap-3 overflow-hidden mr-2">
+                        <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+                        <div class="truncate">
+                            <h3 class="text-base font-bold text-slate-900 leading-snug truncate">${escapeHtml(n.name)}</h3>
+                            <p class="text-xs text-slate-500 mt-1">${n.pages} pages · ${n.lastEdited}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 3 bars menu button on card (ONLY Share and Delete as requested) -->
+                    <div class="relative shrink-0">
+                        <button type="button" onclick="event.stopPropagation(); toggleCardMenu(${n.id})" class="p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 text-sm transition-colors cursor-pointer" title="Notebook Options">
+                            <i class="fa-solid fa-bars"></i>
+                        </button>
+                        <div id="cardMenu-${n.id}" class="hidden absolute right-0 top-10 z-30 w-36 bg-slate-900 border border-white/15 rounded-2xl p-1.5 shadow-2xl backdrop-blur-xl text-xs space-y-1">
+                            <button type="button" onclick="event.stopPropagation(); shareRoughNote('${escapeHtml(n.name)}'); closeAllMenus();" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 transition-colors text-left cursor-pointer">
+                                <i class="fa-solid fa-share-nodes text-sky-400"></i>
+                                <span>Share</span>
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); deleteRoughNote(${n.id}); closeAllMenus();" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors text-left cursor-pointer">
+                                <i class="fa-solid fa-trash"></i>
+                                <span>Delete</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function createRoughNote() {
+            const input = document.getElementById('notebookNameInput');
+            if (!input) return;
+            const name = input.value.trim();
+            if (!name) {
+                input.focus();
+                return;
+            }
+            const newNote = {
+                id: Date.now(),
+                name: name,
+                pages: 1,
+                lastEdited: "Just now",
+                content: ""
+            };
+            roughNotebooks.unshift(newNote);
+            input.value = "";
+            document.getElementById('createNotebookCard')?.classList.add('hidden');
+            renderRoughNotebooks();
+            showToast(`Notebook "${name}" created successfully!`);
+        }
+
+        function deleteRoughNote(id) {
+            roughNotebooks = roughNotebooks.filter(n => n.id !== id);
+            renderRoughNotebooks();
+            if (activeNotebookId === id) {
+                showSection('roughnotes');
+            }
+            showToast("Notebook deleted.");
+        }
+
+        function shareRoughNote(name) {
+            navigator.clipboard?.writeText(window.location.href);
+            showToast(`Link to "${name}" copied to clipboard!`);
+        }
+
+        function openNotebookDetail(id) {
+            const note = roughNotebooks.find(n => n.id === id);
+            if (!note) return;
+            activeNotebookId = id;
+
+            document.getElementById('roughnotesSection')?.classList.add('hidden');
+            document.getElementById('classnotesSection')?.classList.add('hidden');
+            document.getElementById('dashboardSection')?.classList.add('hidden');
+            document.getElementById('roughNotesHeaderAction')?.classList.add('hidden');
+            document.getElementById('notebookDetailSection')?.classList.remove('hidden');
+
+            document.getElementById('breadcrumbPrefix').innerText = '/';
+            document.getElementById('breadcrumbTitle').innerText = note.name;
+            document.getElementById('currentNotebookTitle').innerText = note.name;
+            document.getElementById('notebookContentArea').value = note.content || '';
+        }
+
+        function saveCurrentNoteContent() {
+            if (!activeNotebookId) return;
+            const note = roughNotebooks.find(n => n.id === activeNotebookId);
+            if (note) {
+                note.content = document.getElementById('notebookContentArea').value;
+                note.lastEdited = "Just now";
+            }
+        }
+
+        function createNewPageInCurrentNote() {
+            if (!activeNotebookId) return;
+            const note = roughNotebooks.find(n => n.id === activeNotebookId);
+            if (note) {
+                note.pages += 1;
+                document.getElementById('notebookContentArea').value += `\n\n--- Page ${note.pages} ---\n`;
+                saveCurrentNoteContent();
+                toggleDetailMenu();
+                showToast(`Page ${note.pages} added to notebook!`);
+            }
+        }
+
+        function shareCurrentNotebook() {
+            if (!activeNotebookId) return;
+            const note = roughNotebooks.find(n => n.id === activeNotebookId);
+            if (note) {
+                shareRoughNote(note.name);
+                toggleDetailMenu();
+            }
+        }
+
+        function deleteCurrentNotebook() {
+            if (!activeNotebookId) return;
+            deleteRoughNote(activeNotebookId);
+            toggleDetailMenu();
+            showSection('roughnotes');
+        }
+
+        function toggleCardMenu(id) {
+            closeAllMenus();
+            const menu = document.getElementById(`cardMenu-${id}`);
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function toggleDetailMenu() {
+            const menu = document.getElementById('detailMenuDropdown');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function closeAllMenus() {
+            document.querySelectorAll('[id^="cardMenu-"]').forEach(m => m.classList.add('hidden'));
+            document.getElementById('detailMenuDropdown')?.classList.add('hidden');
+        }
+
+        window.addEventListener('click', () => {
+            closeAllMenus();
+        });
+
+        function toggleCreateNotebookBar() {
+            showSection('roughnotes');
+            const card = document.getElementById('createNotebookCard');
+            if (!card) return;
+            if (card.classList.contains('hidden')) {
+                card.classList.remove('hidden');
+                const input = document.getElementById('notebookNameInput');
+                if (input) {
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    input.focus();
+                }
+            } else {
+                card.classList.add('hidden');
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+
+        function showToast(msg) {
+            let toast = document.getElementById('appToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'appToast';
+                toast.className = 'fixed bottom-6 right-6 z-50 bg-slate-900/95 border border-cyan-500/40 text-cyan-300 px-4 py-3 rounded-2xl shadow-2xl text-xs font-semibold flex items-center gap-2 backdrop-blur-xl transition-all duration-300';
+                document.body.appendChild(toast);
+            }
+            toast.innerHTML = `<i class="fa-solid fa-circle-check text-cyan-400"></i> <span>${msg}</span>`;
+            toast.style.opacity = '1';
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+
+        // Switch between Sections (Classnotes, Rough Notes, Text Book, Dashboard)
+        function showSection(section) {
+            closeAllMenus();
+            const dashboardSection = document.getElementById('dashboardSection');
+            const classnotesSection = document.getElementById('classnotesSection');
+            const roughnotesSection = document.getElementById('roughnotesSection');
+            const notebookDetailSection = document.getElementById('notebookDetailSection');
+            const textbookSection = document.getElementById('textbookSection');
+            const roughNotesHeaderAction = document.getElementById('roughNotesHeaderAction');
+
+            const navClassnotes = document.getElementById('navClassnotes');
+            const navDashboard = document.getElementById('navDashboard');
+            const navRoughNotes = document.getElementById('navRoughNotes');
+            const navTextBook = document.getElementById('navTextBook');
+
+            const breadcrumbPrefix = document.getElementById('breadcrumbPrefix');
+            const breadcrumbTitle = document.getElementById('breadcrumbTitle');
+
+            // Hide all views first
+            if (dashboardSection) dashboardSection.classList.add('hidden');
+            if (classnotesSection) classnotesSection.classList.add('hidden');
+            if (roughnotesSection) roughnotesSection.classList.add('hidden');
+            if (notebookDetailSection) notebookDetailSection.classList.add('hidden');
+            if (textbookSection) textbookSection.classList.add('hidden');
+            if (roughNotesHeaderAction) roughNotesHeaderAction.classList.add('hidden');
+
+            // Reset nav styles
+            [navClassnotes, navDashboard, navRoughNotes, navTextBook].forEach(el => {
+                if (el) el.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors';
+            });
+
+            if (section === 'classnotes') {
+                if (classnotesSection) classnotesSection.classList.remove('hidden');
+                if (breadcrumbPrefix) breadcrumbPrefix.innerText = '/';
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Classnotes';
+                if (navClassnotes) navClassnotes.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors';
+            } else if (section === 'roughnotes') {
+                if (roughnotesSection) roughnotesSection.classList.remove('hidden');
+                if (roughNotesHeaderAction) roughNotesHeaderAction.classList.remove('hidden');
+                if (breadcrumbPrefix) breadcrumbPrefix.innerText = '';
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Rough Notes';
+                if (navRoughNotes) navRoughNotes.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors';
+                renderRoughNotebooks();
+            } else if (section === 'textbook') {
+                if (textbookSection) textbookSection.classList.remove('hidden');
+                if (breadcrumbPrefix) breadcrumbPrefix.innerText = '';
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Text Book';
+                if (navTextBook) navTextBook.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors';
+                selectTextbookCategory('tel');
+            } else {
+                if (dashboardSection) dashboardSection.classList.remove('hidden');
+                if (breadcrumbPrefix) breadcrumbPrefix.innerText = '';
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Dashboard';
+                if (navDashboard) navDashboard.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors';
+            }
+        }
+
+        // Quick demo credential autofill
+        function fillDemoCredentials() {
+            const emailInput = document.getElementById('emailInput');
+            const passwordInput = document.getElementById('passwordInput');
+            if (currentRole === 'student') {
+                emailInput.value = "srikanth.reddy@ecoclass.edu";
+            } else if (currentRole === 'teacher') {
+                emailInput.value = "dr.smith@ecoclass.edu";
+            } else {
+                emailInput.value = "admin.root@ecoclass.edu";
+            }
+            passwordInput.value = "SecureEco2026!";
+        }
+
+        // Password visibility toggle
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('passwordInput');
+            const toggleIcon = document.getElementById('toggleIcon');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.className = "fa-regular fa-eye-slash";
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.className = "fa-regular fa-eye";
+            }
+        }
+
+        // Modal triggers
+        function openForgotPassword() {
+            document.getElementById('forgotModal').classList.remove('hidden');
+        }
+        function closeForgotPassword() {
+            document.getElementById('forgotModal').classList.add('hidden');
+            document.getElementById('resetSuccessMsg').classList.add('hidden');
+        }
+
+        function handlePasswordReset(e) {
+            e.preventDefault();
+            document.getElementById('resetSuccessMsg').classList.remove('hidden');
+            setTimeout(() => {
+                closeForgotPassword();
+            }, 2500);
+        }
+
+        // Simulated Form validation and login state
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('emailInput').value;
+            const password = document.getElementById('passwordInput').value;
+            const emailError = document.getElementById('emailError');
+            const passwordError = document.getElementById('passwordError');
+            const submitBtn = document.getElementById('submitBtn');
+
+            let isValid = true;
+
+            if (!email.includes('@') || email.length < 5) {
+                emailError.classList.remove('hidden');
+                isValid = false;
+            } else {
+                emailError.classList.add('hidden');
+            }
+
+            if (password.length < 6) {
+                passwordError.classList.remove('hidden');
+                isValid = false;
+            } else {
+                passwordError.classList.add('hidden');
+            }
+
+            if (isValid) {
+                submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Authenticating...`;
+                submitBtn.disabled = true;
+
+                setTimeout(() => {
+                    document.getElementById('dashboardView').classList.remove('hidden');
+                }, 800);
+            }
+        }
+
+        // Cosmic Nebula Particle animation matching image colors (Cyan, Magenta, Crimson, Amber)
+        const canvas = document.getElementById('ecoCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        // Colors matching the cosmic nebula image
+        const nebulaColors = [
+            '6, 182, 212',   // Vibrant Cyan
+            '217, 70, 239',  // Hot Magenta
+            '239, 68, 68',   // Crimson Red
+            '245, 158, 11',  // Golden Stardust
+            '56, 189, 248'   // Electric Sky
+        ];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 3.5 + 1.2;
+                this.speedY = Math.random() * 0.7 + 0.2;
+                this.speedX = Math.sin(this.y * 0.01) * 0.4;
+                this.opacity = Math.random() * 0.55 + 0.25;
+                this.color = nebulaColors[Math.floor(Math.random() * nebulaColors.length)];
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                if (this.y < 0) {
+                    this.y = canvas.height + 10;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.fillStyle = `rgba(${this.color}, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 75; i++) {
+            particles.push(new Particle());
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // Subtle Parallax Tilt on .glass-card components
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // Refined tilt angles (max 4.5 degrees) for smooth subtle elegance
+                const rotateX = ((centerY - y) / centerY) * 4.5;
+                const rotateY = ((x - centerX) / centerX) * 4.5;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-3px)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
+            });
+        });
+
+        // EcoClass AI Assistant Logic (Groq API with llama-3.3-70b-versatile and fallback)
+        const GROQ_API_KEY = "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";
+        let groqConversation = [
+            {
+                role: "system",
+                content: "You are the EcoClass Assistant, an AI academic tutor and paperless learning companion. You assist students with coursework, syllabus understanding (Telugu, Hindi, English, Maths, Physics, Chemistry, Biology, Social Studies), exam tips, and assignments. Keep answers helpful, clear, and well-structured with bullet points when explaining complex concepts."
+            }
+        ];
+
+        function toggleAIAssistant() {
+            const widget = document.getElementById('aiAssistantWidget');
+            if (!widget) return;
+            if (widget.classList.contains('hidden')) {
+                widget.classList.remove('hidden');
+                document.getElementById('aiChatInput')?.focus();
+            } else {
+                widget.classList.add('hidden');
+            }
+        }
+
+        function insertEmoji(emoji) {
+            const input = document.getElementById('aiChatInput');
+            if (input) {
+                input.value += emoji;
+                input.focus();
+            }
+        }
+
+        function sendQuickPrompt(prompt) {
+            const input = document.getElementById('aiChatInput');
+            if (input) {
+                input.value = prompt;
+                handleSendAIMessage();
+            }
+        }
+
+        function clearAIAssistantChat() {
+            const chatMessages = document.getElementById('aiChatMessages');
+            if (!chatMessages) return;
+            chatMessages.innerHTML = `
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-seedling"></i>
+                    </div>
+                    <div class="bg-white p-3 rounded-2xl rounded-tl-sm shadow-sm border border-slate-200/70 text-slate-800 text-xs sm:text-sm">
+                        Hi! Welcome to EcoClass Assistant. I'll be assisting you here today.
+                    </div>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 text-xs shrink-0 mt-0.5">
+                        <i class="fa-solid fa-seedling"></i>
+                    </div>
+                    <div class="space-y-3 max-w-[88%]">
+                        <div class="bg-white p-3 rounded-2xl rounded-tl-sm shadow-sm border border-slate-200/70 text-slate-800 text-xs sm:text-sm">
+                            How can I help you today?
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button type="button" onclick="sendQuickPrompt('Explain a Topic in simple terms')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                                Explain a Topic
+                            </button>
+                            <button type="button" onclick="sendQuickPrompt('Give me a daily study schedule')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                                Study Schedule
+                            </button>
+                            <button type="button" onclick="sendQuickPrompt('Summarize key points for upcoming exam')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                                Summarize Notes
+                            </button>
+                            <button type="button" onclick="sendQuickPrompt('What are effective exam preparation tips?')" class="px-3 py-1.5 rounded-full bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs border border-slate-200 shadow-sm transition-colors cursor-pointer">
+                                Exam Preparation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            groqConversation = [
+                {
+                    role: "system",
+                    content: "You are the EcoClass Assistant, an AI academic tutor and paperless learning companion. You assist students with coursework, syllabus understanding (Telugu, Hindi, English, Maths, Physics, Chemistry, Biology, Social Studies), exam tips, and assignments. Keep answers helpful, clear, and well-structured with bullet points when explaining complex concepts."
+                }
+            ];
+            showToast("AI Chat cleared.");
+        }
+
+        function appendUserMessage(text) {
+            const chatMessages = document.getElementById('aiChatMessages');
+            if (!chatMessages) return;
+            const div = document.createElement('div');
+            div.className = 'flex justify-end';
+            div.innerHTML = `
+                <div class="bg-sky-600 text-white p-3 rounded-2xl rounded-tr-sm shadow-sm max-w-[85%] text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function appendAssistantMessage(text) {
+            const chatMessages = document.getElementById('aiChatMessages');
+            if (!chatMessages) return;
+            const div = document.createElement('div');
+            div.className = 'flex items-start gap-2.5';
+            div.innerHTML = `
+                <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 text-xs shrink-0 mt-0.5">
+                    <i class="fa-solid fa-seedling"></i>
+                </div>
+                <div class="bg-white p-3 rounded-2xl rounded-tl-sm shadow-sm border border-slate-200/70 text-slate-800 text-xs sm:text-sm max-w-[88%] leading-relaxed whitespace-pre-wrap">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function appendTypingIndicator() {
+            const chatMessages = document.getElementById('aiChatMessages');
+            if (!chatMessages) return null;
+            const id = 'typing-' + Date.now();
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = 'flex items-start gap-2.5';
+            div.innerHTML = `
+                <div class="w-7 h-7 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-600 text-xs shrink-0 mt-0.5">
+                    <i class="fa-solid fa-seedling"></i>
+                </div>
+                <div class="bg-white p-3 rounded-2xl rounded-tl-sm shadow-sm border border-slate-200/70 text-slate-500 text-xs flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:0.2s]"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce [animation-delay:0.4s]"></span>
+                    <span class="ml-1 text-[11px] text-slate-400">EcoClass Assistant is thinking...</span>
+                </div>
+            `;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return id;
+        }
+
+        function removeTypingIndicator(id) {
+            if (!id) return;
+            document.getElementById(id)?.remove();
+        }
+
+        async function handleSendAIMessage(e) {
+            if (e) e.preventDefault();
+            const input = document.getElementById('aiChatInput');
+            const sendBtn = document.getElementById('aiSendBtn');
+            const userText = input.value.trim();
+            if (!userText) return;
+
+            input.value = "";
+            appendUserMessage(userText);
+            groqConversation.push({ role: "user", content: userText });
+
+            const typingId = appendTypingIndicator();
+            if (sendBtn) sendBtn.disabled = true;
+
+            try {
+                // Try preferred model llama-3.3-70b-versatile
+                let response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${GROQ_API_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        model: "llama-3.3-70b-versatile",
+                        messages: groqConversation,
+                        temperature: 0.7,
+                        max_tokens: 1024
+                    })
+                });
+
+                let data = await response.json();
+
+                // If llama-3.3-70b-versatile returns model_not_found, fallback seamlessly to available top model
+                if (data.error && data.error.code === "model_not_found") {
+                    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${GROQ_API_KEY}`,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            model: "openai/gpt-oss-120b",
+                            messages: groqConversation,
+                            temperature: 0.7,
+                            max_tokens: 1024
+                        })
+                    });
+                    data = await response.json();
+                }
+
+                removeTypingIndicator(typingId);
+
+                if (data.choices && data.choices[0] && data.choices[0].message) {
+                    const reply = data.choices[0].message.content;
+                    appendAssistantMessage(reply);
+                    groqConversation.push({ role: "assistant", content: reply });
+                } else if (data.error) {
+                    appendAssistantMessage(`Notice: ${data.error.message || 'Unable to generate response.'}`);
+                } else {
+                    appendAssistantMessage("I received your request and am ready to help you with your coursework.");
+                }
+            } catch (err) {
+                removeTypingIndicator(typingId);
+                appendAssistantMessage("Connection notice: Could not reach the assistant service. Please check network connectivity and try again.");
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+    </script>
+</body>
+</html>
