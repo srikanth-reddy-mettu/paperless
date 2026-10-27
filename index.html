@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EcoEd - Paperless Education System Login</title>
+    <meta name="description" content="EcoEd paperless education system interactive login portal.">
+    <meta property="og:title" content="EcoEd - Paperless Education System Login">
+    <meta property="og:description" content="EcoEd paperless education system interactive login portal.">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
@@ -228,25 +231,38 @@
             <!-- Left Sidebar -->
             <div id="studentSidebar" class="w-full lg:w-72 shrink-0 bg-slate-900/90 rounded-3xl border border-white/10 p-6 flex flex-col justify-between backdrop-blur-xl shadow-2xl transition-all duration-300">
                 <div>
-                    <!-- Hamburger (3 lines bar) & Greeting -->
-                    <div class="flex items-center justify-between mb-4">
+                    <!-- Hamburger (3 lines bar) & Role Switcher -->
+                    <div class="flex items-center justify-between mb-3">
                         <button type="button" onclick="toggleSidebar()" class="text-slate-300 hover:text-white text-xl p-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer" title="Toggle Sidebar">
                             <i class="fa-solid fa-bars"></i>
                         </button>
+                        <div class="flex items-center gap-1 p-0.5 bg-black/40 border border-white/10 rounded-xl text-xs">
+                            <button type="button" onclick="switchActiveRole('student')" id="switchStudentBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all text-white bg-white/15 shadow">
+                                <i class="fa-solid fa-graduation-cap text-cyan-400"></i> Student
+                            </button>
+                            <button type="button" onclick="switchActiveRole('teacher')" id="switchTeacherBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white">
+                                <i class="fa-solid fa-chalkboard-user text-emerald-400"></i> Teacher
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="flex items-center gap-3 pb-6 border-b border-white/10">
-                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500/30 to-fuchsia-500/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300 text-2xl overflow-hidden shrink-0">
-                            <i class="fa-solid fa-user-graduate"></i>
+                    <!-- User Greeting Area -->
+                    <div class="flex items-center gap-3 pb-5 border-b border-white/10">
+                        <div id="sidebarAvatarIconBox" class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500/30 to-fuchsia-500/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300 text-2xl overflow-hidden shrink-0 shadow-lg">
+                            <i id="sidebarAvatarIcon" class="fa-solid fa-user-graduate"></i>
                         </div>
                         <div>
-                            <div class="text-xs text-slate-400">Hello</div>
-                            <div class="text-base font-bold text-white leading-tight">Srikanth Reddy</div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs text-slate-400">Hello</span>
+                                <span id="sidebarRoleBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Student</span>
+                            </div>
+                            <div id="sidebarUserName" class="text-base font-bold text-white leading-tight mt-0.5">Srikanth Reddy</div>
+                            <div id="sidebarUserSubtitle" class="text-[11px] text-slate-400 font-mono mt-0.5">STU-2026-8819</div>
                         </div>
                     </div>
 
-                    <!-- Navigation Items -->
-                    <nav class="space-y-1 mt-5 text-sm">
+                    <!-- Student Navigation Items -->
+                    <nav id="studentNavItems" class="space-y-1 mt-4 text-sm">
                         <a href="javascript:void(0)" onclick="showSection('classnotes')" id="navClassnotes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-white/10 font-medium transition-colors">
                             <i class="fa-regular fa-file-lines text-cyan-400 w-5"></i>
                             <span>Classnotes</span>
@@ -271,40 +287,70 @@
                             <i class="fa-regular fa-calendar text-slate-400 w-5"></i>
                             <span>Class Schedule</span>
                         </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                        <a href="javascript:void(0)" onclick="showSection('roughnotes')" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
                             <i class="fa-solid fa-clipboard-list text-slate-400 w-5"></i>
                             <span>Exam Section</span>
                         </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                        <a href="javascript:void(0)" onclick="showSection('classnotes')" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
                             <i class="fa-solid fa-list-check text-slate-400 w-5"></i>
                             <span>Assignments</span>
                         </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                        <a href="javascript:void(0)" onclick="toggleAIAssistant()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
                             <i class="fa-regular fa-comments text-slate-400 w-5"></i>
                             <span>Discussion Forum</span>
                         </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                        <a href="javascript:void(0)" onclick="showSection('textbook')" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
                             <i class="fa-regular fa-folder text-slate-400 w-5"></i>
                             <span>Resources</span>
                         </a>
-                        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
-                            <i class="fa-solid fa-gear text-slate-400 w-5"></i>
-                            <span>Settings</span>
+                    </nav>
+
+                    <!-- Teacher Navigation Items (Active when logged in as Teacher) -->
+                    <nav id="teacherNavItems" class="space-y-1 mt-4 text-sm hidden">
+                        <a href="javascript:void(0)" onclick="showTeacherSection('teacherDashboard')" id="navTeacherDashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-emerald-500/20 font-medium transition-colors border border-emerald-500/30">
+                            <i class="fa-solid fa-chart-line text-emerald-400 w-5"></i>
+                            <span>Faculty Dashboard</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showTeacherSection('teacherSchedule')" id="navTeacherSchedule" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-chalkboard-user text-cyan-400 w-5"></i>
+                            <span>My Lectures & Slate</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showTeacherSection('teacherSubmissions')" id="navTeacherSubmissions" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-file-signature text-amber-400 w-5"></i>
+                                <span>Student Submissions</span>
+                            </div>
+                            <span id="teacherSubmissionsCountBadge" class="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">3 New</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showTeacherSection('teacherHandouts')" id="navTeacherHandouts" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-file-circle-check text-blue-400 w-5"></i>
+                            <span>Zero-Paper Handouts</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showTeacherSection('teacherAttendance')" id="navTeacherAttendance" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-clipboard-user text-purple-400 w-5"></i>
+                            <span>Digital Attendance</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="showTeacherSection('teacherExams')" id="navTeacherExams" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-pen-ruler text-rose-400 w-5"></i>
+                            <span>Paperless Exams</span>
+                        </a>
+                        <a href="javascript:void(0)" onclick="openTeacherAICopilot()" id="navTeacherAI" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors">
+                            <i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400 w-5"></i>
+                            <span>AI Lesson Copilot</span>
                         </a>
                     </nav>
                 </div>
 
                 <!-- Profile & Log Out Footer in Sidebar -->
-                <div class="pt-6 border-t border-white/10 mt-6 space-y-3">
-                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Profile</div>
+                <div class="pt-5 border-t border-white/10 mt-5 space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 text-sm">
-                                <i class="fa-solid fa-user"></i>
+                            <div id="footerAvatarBox" class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 text-sm">
+                                <i id="footerAvatarIcon" class="fa-solid fa-user"></i>
                             </div>
                             <div>
-                                <div class="text-xs font-semibold text-white">Srikanth Reddy</div>
-                                <a href="#" class="text-[11px] text-cyan-400 hover:underline">View Profile</a>
+                                <div id="footerUserName" class="text-xs font-semibold text-white">Srikanth Reddy</div>
+                                <span id="footerUserRole" class="text-[11px] text-cyan-400 font-mono">STU-2026-8819</span>
                             </div>
                         </div>
                     </div>
@@ -604,6 +650,384 @@
                             <!-- Populated dynamically via renderScheduleTimeline() -->
                         </div>
                     </div>
+
+                    <!-- TEACHER VIEW 1: Faculty Dashboard Overview -->
+                    <div id="teacherDashboardSection" class="hidden space-y-6">
+                        <!-- Teacher Eco Impact Hero Bar -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
+                                <div class="flex items-center justify-between text-xs text-slate-400">
+                                    <span>Paper Conserved</span>
+                                    <i class="fa-solid fa-leaf text-emerald-400"></i>
+                                </div>
+                                <div class="text-2xl font-bold text-emerald-400 font-mono mt-1">18,650</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Sheets eliminated digitally</div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
+                                <div class="flex items-center justify-between text-xs text-slate-400">
+                                    <span>Trees Protected</span>
+                                    <i class="fa-solid fa-tree text-emerald-400"></i>
+                                </div>
+                                <div class="text-2xl font-bold text-white font-mono mt-1">2.24 <span class="text-sm font-normal text-slate-400">trees</span></div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Zero physical reams printed</div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
+                                <div class="flex items-center justify-between text-xs text-slate-400">
+                                    <span>Pending Grading</span>
+                                    <i class="fa-solid fa-file-pen text-amber-400"></i>
+                                </div>
+                                <div class="text-2xl font-bold text-amber-300 font-mono mt-1" id="teacherPendingCountDisplay">3</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Submissions awaiting review</div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
+                                <div class="flex items-center justify-between text-xs text-slate-400">
+                                    <span>Classes Today</span>
+                                    <i class="fa-solid fa-chalkboard text-cyan-400"></i>
+                                </div>
+                                <div class="text-2xl font-bold text-cyan-300 font-mono mt-1">4 <span class="text-sm font-normal text-slate-400">periods</span></div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">142 active students</div>
+                            </div>
+                        </div>
+
+                        <!-- Teacher Quick Actions -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" onclick="showTeacherSection('teacherSubmissions')" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-amber-500/20 flex items-center gap-2 transition-all cursor-pointer">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                                <span>Evaluate Submissions</span>
+                            </button>
+                            <button type="button" onclick="launchLiveSlate('MTH-220 Vector Calculus')" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 flex items-center gap-2 transition-all cursor-pointer">
+                                <i class="fa-solid fa-satellite-dish"></i>
+                                <span>Start Live Digital Class</span>
+                            </button>
+                            <button type="button" onclick="showTeacherSection('teacherHandouts')" class="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold border border-white/15 flex items-center gap-2 transition-all cursor-pointer">
+                                <i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i>
+                                <span>Distribute Handout</span>
+                            </button>
+                            <button type="button" onclick="openTeacherAICopilot()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-fuchsia-500/20 flex items-center gap-2 transition-all cursor-pointer">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>AI Lesson Copilot</span>
+                            </button>
+                        </div>
+
+                        <!-- Two-Column Workspace -->
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <!-- Left: Today's Scheduled Lectures -->
+                            <div class="lg:col-span-7 space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                        <i class="fa-solid fa-calendar-day text-cyan-400"></i>
+                                        <span>Today's Faculty Lectures</span>
+                                    </h3>
+                                    <span class="text-xs text-slate-400 font-mono">Room 302 & Physics Lab</span>
+                                </div>
+
+                                <div class="space-y-3">
+                                    <!-- Lecture 1 -->
+                                    <div class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono">09:00 - 09:50 AM</span>
+                                                <span class="text-xs font-semibold text-white">Mathematics · Linear Algebra</span>
+                                            </div>
+                                            <div class="text-xs text-slate-400">Room 302 · 42 Students · Chapter 4: Matrix Transformations</div>
+                                        </div>
+                                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                                            <button type="button" onclick="launchLiveSlate('Mathematics - Linear Algebra')" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                                                <i class="fa-solid fa-chalkboard"></i>
+                                                <span>Live Slate</span>
+                                            </button>
+                                            <button type="button" onclick="showTeacherSection('teacherAttendance')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold transition-all cursor-pointer">
+                                                Roll Call
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Lecture 2 -->
+                                    <div class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono">09:55 - 10:45 AM</span>
+                                                <span class="text-xs font-semibold text-white">Physics · Thermodynamics & Optics</span>
+                                            </div>
+                                            <div class="text-xs text-slate-400">Physics Lab 2 · 38 Students · Digital Apparatus Review</div>
+                                        </div>
+                                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                                            <button type="button" onclick="launchLiveSlate('Physics - Thermodynamics')" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                                                <i class="fa-solid fa-chalkboard"></i>
+                                                <span>Live Slate</span>
+                                            </button>
+                                            <button type="button" onclick="showTeacherSection('teacherAttendance')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold transition-all cursor-pointer">
+                                                Roll Call
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Lecture 3 -->
+                                    <div class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono">01:30 - 02:20 PM</span>
+                                                <span class="text-xs font-semibold text-white">Biology & Ecology · Carbon Cycles</span>
+                                            </div>
+                                            <div class="text-xs text-slate-400">Bio Lab 3 · 34 Students · Field Sensor Data Simulation</div>
+                                        </div>
+                                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                                            <button type="button" onclick="launchLiveSlate('Biology - Carbon Cycles')" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                                                <i class="fa-solid fa-chalkboard"></i>
+                                                <span>Live Slate</span>
+                                            </button>
+                                            <button type="button" onclick="showTeacherSection('teacherAttendance')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold transition-all cursor-pointer">
+                                                Roll Call
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Lecture 4 -->
+                                    <div class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono">04:15 - 05:00 PM</span>
+                                                <span class="text-xs font-semibold text-white">Computer Science · Paperless Lab</span>
+                                            </div>
+                                            <div class="text-xs text-slate-400">Eco-Tech Lab · 28 Students · Cryptographic Verification Workshop</div>
+                                        </div>
+                                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                                            <button type="button" onclick="launchLiveSlate('Computer Science - Paperless Lab')" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+                                                <i class="fa-solid fa-chalkboard"></i>
+                                                <span>Live Slate</span>
+                                            </button>
+                                            <button type="button" onclick="showTeacherSection('teacherAttendance')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold transition-all cursor-pointer">
+                                                Roll Call
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Priority Submissions Queue -->
+                            <div class="lg:col-span-5 space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                        <i class="fa-solid fa-inbox text-amber-400"></i>
+                                        <span>Priority Grading Queue</span>
+                                    </h3>
+                                    <button type="button" onclick="showTeacherSection('teacherSubmissions')" class="text-xs text-cyan-400 hover:underline">View All</button>
+                                </div>
+
+                                <div class="space-y-3" id="teacherPrioritySubmissionsList">
+                                    <!-- Submissions rendered dynamically -->
+                                </div>
+
+                                <!-- Paperless Certification Stamp Banner -->
+                                <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-500/30 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-shield-halved"></i>
+                                            <span>Institutional Zero-Waste Seal</span>
+                                        </span>
+                                        <span class="text-[10px] font-mono text-slate-400">Audit #2026-WIT</span>
+                                    </div>
+                                    <p class="text-xs text-slate-300 leading-relaxed">
+                                        Your department has eliminated 100% of physical paper printouts this term. All submitted files are hashed with SHA-256 digital seals.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEACHER VIEW 2: Student Submissions & Paperless Grading -->
+                    <div id="teacherSubmissionsSection" class="hidden space-y-6">
+                        <!-- Header & Filters -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/10">
+                            <div>
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-file-signature text-amber-400"></i>
+                                    <span>Student Coursework & Paperless Grading</span>
+                                </h2>
+                                <p class="text-xs text-slate-400 mt-1">Review vector digital submissions, assign rubric scores, and cryptographically return zero-paper evaluations.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="filterSubmissions('all')" id="subFilter-all" class="px-3 py-1.5 rounded-xl bg-white/20 text-white text-xs font-semibold transition-all">All</button>
+                                <button type="button" onclick="filterSubmissions('grading')" id="subFilter-grading" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition-all">Needs Grading (3)</button>
+                                <button type="button" onclick="filterSubmissions('verified')" id="subFilter-verified" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition-all">Graded (2)</button>
+                            </div>
+                        </div>
+
+                        <!-- Submissions Table / Cards -->
+                        <div class="overflow-x-auto">
+                            <div id="submissionsCardsContainer" class="space-y-3">
+                                <!-- Populated dynamically by renderSubmissionsList() -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEACHER VIEW 3: Teaching Schedule & Classroom Slate -->
+                    <div id="teacherScheduleSection" class="hidden space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/10">
+                            <div>
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-chalkboard-user text-cyan-400"></i>
+                                    <span>Faculty Lecture Timetable & Slate Management</span>
+                                </h2>
+                                <p class="text-xs text-slate-400 mt-1">Full schedule of assigned lectures, interactive lab sessions, and digital broadcasting rooms.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-3 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold">
+                                    <i class="fa-solid fa-circle text-[8px] animate-pulse text-emerald-400 mr-1.5"></i>
+                                    Active Semester: Fall 2026
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Schedule Days Grid -->
+                        <div id="teacherScheduleGrid" class="space-y-3">
+                            <!-- Populated dynamically via renderTeacherSchedule() -->
+                        </div>
+                    </div>
+
+                    <!-- TEACHER VIEW 4: Zero-Paper Handouts Publisher -->
+                    <div id="teacherHandoutsSection" class="hidden space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/10">
+                            <div>
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-file-circle-check text-blue-400"></i>
+                                    <span>Zero-Paper Course Handouts & Syllabus Notes</span>
+                                </h2>
+                                <p class="text-xs text-slate-400 mt-1">Publish digital lecture slides, problem sheets, and lab guides directly to student tablets.</p>
+                            </div>
+                        </div>
+
+                        <!-- New Handout Form Card -->
+                        <div class="p-6 rounded-3xl bg-white/5 border border-white/10 space-y-4">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-cloud-arrow-up text-cyan-400"></i>
+                                <span>Distribute New Digital Course Packet</span>
+                            </h3>
+                            <form onsubmit="handlePublishHandout(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Packet Title</label>
+                                    <input type="text" id="handoutTitleInput" required placeholder="e.g. Chapter 4: Matrix Inversions & Vector Spaces" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm text-white placeholder-slate-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Target Subject / Course</label>
+                                    <select id="handoutSubjectInput" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm text-white focus:outline-none bg-slate-900">
+                                        <option value="MTH-220 Vector Calculus">MTH-220 Vector Calculus</option>
+                                        <option value="PHY-301 Advanced Physics">PHY-301 Advanced Physics</option>
+                                        <option value="ENV-204 Ecology & Biosystems">ENV-204 Ecology & Biosystems</option>
+                                        <option value="CS-210 Data Structures">CS-210 Data Structures</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Handout Overview / Key Notes (Replaces Printed Paper)</label>
+                                    <textarea id="handoutNotesInput" rows="2" placeholder="Summary notes, reading pointers, problem sets, and key theorems for students..." class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm text-white placeholder-slate-500 focus:outline-none"></textarea>
+                                </div>
+                                <div class="sm:col-span-2 flex items-center justify-between pt-1">
+                                    <div class="text-xs text-emerald-400 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-tree"></i>
+                                        <span>Estimated paper reduction: ~42 sheets per student</span>
+                                    </div>
+                                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-rose-500 hover:opacity-90 text-white font-semibold text-xs transition-all shadow-lg cursor-pointer flex items-center gap-2">
+                                        <i class="fa-solid fa-paper-plane"></i>
+                                        <span>Publish Digitally to Students</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Published Handouts List -->
+                        <div class="space-y-3">
+                            <h3 class="text-sm font-bold text-white uppercase tracking-wider">Active Published Materials (0 Pages Printed)</h3>
+                            <div id="publishedHandoutsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEACHER VIEW 5: Digital Attendance Roll Call -->
+                    <div id="teacherAttendanceSection" class="hidden space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/10">
+                            <div>
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-clipboard-user text-purple-400"></i>
+                                    <span>Classroom Digital Attendance & Eco-Pass Registry</span>
+                                </h2>
+                                <p class="text-xs text-slate-400 mt-1">One-click student attendance with paperless compliance logging and cryptographic ledger hashing.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="saveAttendanceRecord()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition-all cursor-pointer">
+                                    <i class="fa-solid fa-check-double"></i>
+                                    <span>Save & Hash Attendance</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Course & Period Bar -->
+                        <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-base border border-purple-500/30">
+                                    <i class="fa-solid fa-users-viewfinder"></i>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-bold text-white">Period 1 · MTH-220 Vector Calculus</div>
+                                    <div class="text-xs text-slate-400">Room 302 · Today's Session</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs">
+                                <span class="text-slate-300">Enrolled: <strong class="text-white">8 Students</strong></span>
+                                <span class="text-emerald-400 font-bold" id="attendanceRateDisplay">Rate: 100% Present</span>
+                            </div>
+                        </div>
+
+                        <!-- Student Attendance Roster -->
+                        <div id="attendanceRosterList" class="space-y-2.5">
+                            <!-- Populated dynamically via renderAttendanceRoster() -->
+                        </div>
+                    </div>
+
+                    <!-- TEACHER VIEW 6: Paperless Exams Manager -->
+                    <div id="teacherExamsSection" class="hidden space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/10">
+                            <div>
+                                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-pen-ruler text-rose-400"></i>
+                                    <span>Paperless Exams & Quiz Evaluator</span>
+                                </h2>
+                                <p class="text-xs text-slate-400 mt-1">Build online timed assessments with auto-grading rubrics. Zero examination booklets or paper wasted.</p>
+                            </div>
+                            <button type="button" onclick="showToast('New Paperless Exam creator initialized')" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:opacity-90 text-white text-xs font-bold shadow-lg shadow-rose-500/20 flex items-center gap-2 transition-all cursor-pointer">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Schedule Paperless Exam</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Upcoming · Oct 30</span>
+                                    <span class="text-xs text-emerald-400 font-mono">+120 pages saved</span>
+                                </div>
+                                <h3 class="text-base font-bold text-white">Midterm Exam: Vector Field Calculus</h3>
+                                <p class="text-xs text-slate-400">45 Minutes · 25 Multi-Choice & 2 Essay Questions · Digital Ink Tablet Format</p>
+                                <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                                    <span class="text-slate-400">Enrolled: 42 Students</span>
+                                    <button type="button" onclick="showToast('Exam rubric verified')" class="text-cyan-400 hover:underline">Review Rubric</button>
+                                </div>
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Completed · Oct 24</span>
+                                    <span class="text-xs text-emerald-400 font-mono">+84 pages saved</span>
+                                </div>
+                                <h3 class="text-base font-bold text-white">Quiz #3: Thermodynamic State Equations</h3>
+                                <p class="text-xs text-slate-400">30 Minutes · Auto-graded · Class Average: 88.4%</p>
+                                <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                                    <span class="text-slate-400">38 / 38 Graded</span>
+                                    <button type="button" onclick="showToast('Score analysis exported to digital gradebook')" class="text-cyan-400 hover:underline">View Analytics</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Chapter Details Modal -->
@@ -676,6 +1100,149 @@
                                 <button type="button" onclick="saveAdminScheduleChanges()" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-lg transition-colors cursor-pointer">
                                     Save Timetable
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teacher Paperless Grading Modal -->
+                <div id="teacherGradingModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+                    <div class="bg-slate-900 border border-white/20 rounded-3xl max-w-2xl w-full p-6 text-white shadow-2xl space-y-4 max-h-[92vh] flex flex-col">
+                        <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg border border-amber-500/30">
+                                    <i class="fa-solid fa-file-pen"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-bold text-white" id="gradingModalTitle">Grade Paperless Submission</h3>
+                                    <p class="text-xs text-slate-400" id="gradingModalStudentMeta">Aria Chen · Physics Lab Report #4</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="closeGradingModal()" class="text-slate-400 hover:text-white text-lg cursor-pointer">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
+                            <!-- Digital Document Card -->
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                                <div class="flex items-center justify-between text-slate-400">
+                                    <span class="font-mono text-[10px] text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                        <span id="gradingModalHash">sha256-e9b4...2a1c</span>
+                                    </span>
+                                    <span class="text-emerald-400 font-bold" id="gradingModalSheetsSaved">+14 sheets conserved</span>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-300 font-mono text-[11px] leading-relaxed">
+                                    <p class="font-bold text-white mb-1">Vector Ink Document Digest:</p>
+                                    <p id="gradingModalDocumentPreview">Theoretical calculations verified against thermodynamic gas cycle equations. Student applied first and second laws of thermodynamics correctly across all 4 experimental trials.</p>
+                                </div>
+                            </div>
+
+                            <!-- Grading Inputs -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-semibold text-slate-300 mb-1">Letter Grade</label>
+                                    <select id="gradingLetterGrade" class="w-full px-3 py-2 rounded-xl glass-input text-white text-xs bg-slate-900 focus:outline-none">
+                                        <option value="A+ (98%)">A+ (Exceptional - 98%)</option>
+                                        <option value="A (94%)">A (Excellent - 94%)</option>
+                                        <option value="A- (90%)">A- (Very Good - 90%)</option>
+                                        <option value="B+ (87%)">B+ (Good - 87%)</option>
+                                        <option value="B (83%)">B (Competent - 83%)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-300 mb-1">Points Scored</label>
+                                    <input type="text" id="gradingPointsInput" value="98 / 100" class="w-full px-3 py-2 rounded-xl glass-input text-white text-xs focus:outline-none">
+                                </div>
+                            </div>
+
+                            <!-- Rubric Breakdown -->
+                            <div class="space-y-2">
+                                <label class="block font-semibold text-slate-300">Curriculum Rubric Verification</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <label class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" checked class="w-3.5 h-3.5 text-emerald-500 rounded bg-slate-800">
+                                        <span class="text-[11px] text-slate-300">Methodology (4/4)</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" checked class="w-3.5 h-3.5 text-emerald-500 rounded bg-slate-800">
+                                        <span class="text-[11px] text-slate-300">Calculations (3/3)</span>
+                                    </label>
+                                    <label class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" checked class="w-3.5 h-3.5 text-emerald-500 rounded bg-slate-800">
+                                        <span class="text-[11px] text-slate-300">Zero-Paper Ink (3/3)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Feedback Notes -->
+                            <div>
+                                <label class="block font-semibold text-slate-300 mb-1">Faculty Feedback & Notes to Student</label>
+                                <textarea id="gradingFeedbackInput" rows="2" class="w-full px-3 py-2 rounded-xl glass-input text-white text-xs placeholder-slate-500 focus:outline-none" placeholder="Provide constructive feedback for student revision..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-3 border-t border-white/10 shrink-0">
+                            <span class="text-[11px] text-slate-400 font-mono">Faculty Sign-Off: Dr. Marcus Vance</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="closeGradingModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-300 text-xs font-semibold cursor-pointer">
+                                    Cancel
+                                </button>
+                                <button type="button" onclick="confirmSubmitGrade()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-stamp"></i>
+                                    <span>Sign & Return Digitally</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teacher Live Slate Modal -->
+                <div id="liveSlateModal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl hidden flex items-center justify-center p-4">
+                    <div class="bg-slate-900 border border-cyan-500/30 rounded-3xl max-w-4xl w-full p-6 text-white shadow-2xl space-y-4 max-h-[92vh] flex flex-col">
+                        <div class="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg border border-cyan-500/30 animate-pulse">
+                                    <i class="fa-solid fa-chalkboard"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="text-base font-bold text-white" id="liveSlateClassName">MTH-220 Vector Calculus</h3>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">BROADCASTING LIVE</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400">Interactive Zero-Paper Slate · 42 Students Connected in Real-Time</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="closeLiveSlate()" class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-xs font-semibold border border-rose-500/30 cursor-pointer">
+                                End Session
+                            </button>
+                        </div>
+
+                        <!-- Interactive Digital Slate Canvas Area -->
+                        <div class="flex-1 bg-slate-950 rounded-2xl border border-white/10 p-4 flex flex-col justify-between min-h-[340px] relative overflow-hidden">
+                            <div class="absolute top-3 right-3 flex items-center gap-2 z-10">
+                                <span class="px-2.5 py-1 rounded-lg bg-black/60 text-slate-300 text-[11px] font-mono border border-white/10">Zero Paper Waste: 42 Tablets Synced</span>
+                                <button type="button" onclick="clearLiveSlateCanvas()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white">Clear Slate</button>
+                            </div>
+
+                            <canvas id="liveSlateCanvas" class="w-full h-full cursor-crosshair rounded-xl"></canvas>
+
+                            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs text-slate-400 z-10">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-white font-medium">Tools:</span>
+                                    <button type="button" onclick="setSlateTool('pen', '#22d3ee')" class="w-6 h-6 rounded-full bg-cyan-400 border-2 border-white"></button>
+                                    <button type="button" onclick="setSlateTool('pen', '#10b981')" class="w-6 h-6 rounded-full bg-emerald-400 border border-white/20"></button>
+                                    <button type="button" onclick="setSlateTool('pen', '#f43f5e')" class="w-6 h-6 rounded-full bg-rose-400 border border-white/20"></button>
+                                    <button type="button" onclick="setSlateTool('pen', '#fbbf24')" class="w-6 h-6 rounded-full bg-amber-400 border border-white/20"></button>
+                                    <button type="button" onclick="setSlateTool('eraser', '#020617')" class="px-2.5 py-1 rounded-lg bg-white/10 text-white text-[11px]">Eraser</button>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="saveSlateNotes()" class="px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold flex items-center gap-1.5 cursor-pointer">
+                                        <i class="fa-solid fa-floppy-disk"></i>
+                                        <span>Save & Send to Students (0 Paper)</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1450,7 +2017,673 @@
             }, 3000);
         }
 
-        // Switch between Sections (Classnotes, Rough Notes, Text Book, Class Schedule, Dashboard)
+        // Multi-Role Profiles
+        const USER_PROFILES = {
+            student: {
+                name: "Srikanth Reddy",
+                roleName: "Student",
+                id: "STU-2026-8819",
+                avatarIcon: "fa-solid fa-user-graduate",
+                title: "Undergraduate Scholar",
+                email: "srikanth.reddy@ecoclass.edu"
+            },
+            teacher: {
+                name: "Dr. Marcus Vance",
+                roleName: "Teacher / Faculty",
+                id: "FAC-2026-0412",
+                avatarIcon: "fa-solid fa-chalkboard-user",
+                title: "Senior Professor & Ecological Curriculum Lead",
+                email: "dr.vance@faculty.ecoclass.edu"
+            },
+            admin: {
+                name: "Elena Rostova",
+                roleName: "Administrator",
+                id: "ADM-2026-0008",
+                avatarIcon: "fa-solid fa-shield-halved",
+                title: "Director of Academic Operations",
+                email: "admin.root@ecoclass.edu"
+            }
+        };
+
+        // Teacher Submissions Data
+        let teacherSubmissionsData = [
+            {
+                id: 'sub_001',
+                studentName: 'Srikanth Reddy',
+                studentEmail: 'srikanth.reddy@ecoclass.edu',
+                course: 'MTH-220 Vector Calculus',
+                title: 'Linear Algebra Problem Set 6: Eigenvalues & Vector Spaces',
+                timestamp: 'Today at 10:45 AM',
+                sheetsSaved: 8,
+                hash: 'sha256:88a1...3b50',
+                status: 'grading',
+                grade: '',
+                points: '',
+                feedback: '',
+                preview: "Student applied Gauss-Jordan elimination to determine kernel dimension and basis vectors. Eigenvalues λ1=3, λ2=-1 computed with characteristic polynomial det(A-λI)=0."
+            },
+            {
+                id: 'sub_002',
+                studentName: 'Aria Chen',
+                studentEmail: 'aria.chen@student.ecoclass.edu',
+                course: 'PHY-301 Advanced Physics',
+                title: 'Thermodynamics Lab Report #4: Heat Engine Carnot Efficiency',
+                timestamp: 'Today at 09:14 AM',
+                sheetsSaved: 14,
+                hash: 'sha256:e9b4...2a1c',
+                status: 'verified',
+                grade: 'A+ (98%)',
+                points: '98 / 100',
+                feedback: 'Flawless calculation of thermodynamic entropy and state variables. Perfect zero-paper vector ink diagrams.',
+                preview: "Empirical pressure-volume cycles analyzed. Carnot efficiency η = 1 - (Tc/Th) = 48.2% verified across 4 digital indicator diagrams."
+            },
+            {
+                id: 'sub_003',
+                studentName: 'Maya K.',
+                studentEmail: 'maya.k@student.ecoclass.edu',
+                course: 'ENV-304 Advanced Energy Models',
+                title: 'Renewable Power Systems Lab Report & Microgrid Simulation',
+                timestamp: '1 hour ago',
+                sheetsSaved: 38,
+                hash: 'sha256:7f8a...41b0',
+                status: 'grading',
+                grade: '',
+                points: '',
+                feedback: '',
+                preview: "Mathematical simulation of hybrid photovoltaic-wind microgrid with 24-hour battery storage load leveling. Zero physical graphs printed."
+            },
+            {
+                id: 'sub_004',
+                studentName: 'Kaitlyn Ross',
+                studentEmail: 'k.ross@student.ecoclass.edu',
+                course: 'CS-210 Data Structures',
+                title: 'Bio-Robotics Actuator Design Dossier: Algorithm Analysis',
+                timestamp: '3 hours ago',
+                sheetsSaved: 46,
+                hash: 'sha256:a65b...ec43',
+                status: 'grading',
+                grade: '',
+                points: '',
+                feedback: '',
+                preview: "Complexity bounds for inverse kinematics pathing: O(V + E log V) using Fibonacci priority queue. Verified through digital vector ink simulations."
+            },
+            {
+                id: 'sub_005',
+                studentName: 'Jordan Taylor',
+                studentEmail: 'jordan.t@student.ecoclass.edu',
+                course: 'ENV-204 Ecology & Biosystems',
+                title: 'Urban Ecology Field Sample Data: Microhabitat Canopy Audit',
+                timestamp: 'Yesterday at 04:30 PM',
+                sheetsSaved: 28,
+                hash: 'sha256:4c71...99ef',
+                status: 'verified',
+                grade: 'A (95%)',
+                points: '95 / 100',
+                feedback: 'Superb statistical field sampling and GIS boundary coordination.',
+                preview: "Quadrats surveyed digitally via sensor tablets. Shannon-Wiener biodiversity index H' = 2.84 calculated with complete paperless data logging."
+            }
+        ];
+
+        // Teacher Zero-Paper Course Handouts Data
+        let teacherHandoutsData = [
+            {
+                id: 'hnd_1',
+                title: 'Chapter 4: Matrix Inversions & Vector Spaces',
+                subject: 'MTH-220 Vector Calculus',
+                date: 'Today, 8:30 AM',
+                downloads: 41,
+                pagesEliminated: 42,
+                notes: 'Complete proof outlines for spectral theorem, Gram-Schmidt orthogonalization steps, and practice problem sets.'
+            },
+            {
+                id: 'hnd_2',
+                title: 'Thermodynamics Indicator Diagrams & Carnot Cycles',
+                subject: 'PHY-301 Advanced Physics',
+                date: 'Yesterday',
+                downloads: 38,
+                pagesEliminated: 24,
+                notes: 'Lab apparatus safety guide, digital pressure gauge setup, and enthalpy balance formulas.'
+            },
+            {
+                id: 'hnd_3',
+                title: 'Urban Microgrid Modeling & Carbon Balance Guide',
+                subject: 'ENV-204 Ecology & Biosystems',
+                date: '3 days ago',
+                downloads: 35,
+                pagesEliminated: 30,
+                notes: 'Field sensor calibration parameters and zero-waste documentation protocols.'
+            }
+        ];
+
+        // Teacher Digital Attendance Data
+        let attendanceRosterData = [
+            { id: 1, name: 'Srikanth Reddy', rollNo: 'STU-2026-8819', status: 'present' },
+            { id: 2, name: 'Aria Chen', rollNo: 'STU-2026-8812', status: 'present' },
+            { id: 3, name: 'Devon Patel', rollNo: 'STU-2026-8834', status: 'present' },
+            { id: 4, name: 'Julian Sterling', rollNo: 'STU-2026-8841', status: 'present' },
+            { id: 5, name: 'Maya K.', rollNo: 'STU-2026-8855', status: 'present' },
+            { id: 6, name: 'Rahul Verma', rollNo: 'STU-2026-8862', status: 'late' },
+            { id: 7, name: 'Kaitlyn Ross', rollNo: 'STU-2026-8873', status: 'present' },
+            { id: 8, name: 'Jordan Taylor', rollNo: 'STU-2026-8889', status: 'present' }
+        ];
+
+        let activeWorkspaceRole = 'student';
+        let currentSubFilter = 'all';
+        let currentGradingSubId = null;
+
+        // Apply Workspace according to role
+        function applyUserWorkspace(role) {
+            activeWorkspaceRole = role;
+            const profile = USER_PROFILES[role] || USER_PROFILES.student;
+
+            // Update Sidebar details
+            const sidebarUserName = document.getElementById('sidebarUserName');
+            const sidebarUserSubtitle = document.getElementById('sidebarUserSubtitle');
+            const sidebarRoleBadge = document.getElementById('sidebarRoleBadge');
+            const sidebarAvatarIcon = document.getElementById('sidebarAvatarIcon');
+            const footerUserName = document.getElementById('footerUserName');
+            const footerUserRole = document.getElementById('footerUserRole');
+            const footerAvatarIcon = document.getElementById('footerAvatarIcon');
+
+            if (sidebarUserName) sidebarUserName.innerText = profile.name;
+            if (sidebarUserSubtitle) sidebarUserSubtitle.innerText = profile.id;
+            if (sidebarRoleBadge) {
+                sidebarRoleBadge.innerText = profile.roleName;
+                if (role === 'teacher') {
+                    sidebarRoleBadge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                } else {
+                    sidebarRoleBadge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
+                }
+            }
+            if (sidebarAvatarIcon) sidebarAvatarIcon.className = profile.avatarIcon;
+            if (footerUserName) footerUserName.innerText = profile.name;
+            if (footerUserRole) footerUserRole.innerText = profile.id;
+            if (footerAvatarIcon) footerAvatarIcon.className = profile.avatarIcon;
+
+            // Toggle Navigation sets
+            const studentNav = document.getElementById('studentNavItems');
+            const teacherNav = document.getElementById('teacherNavItems');
+            const switchStudentBtn = document.getElementById('switchStudentBtn');
+            const switchTeacherBtn = document.getElementById('switchTeacherBtn');
+
+            if (role === 'teacher') {
+                if (studentNav) studentNav.classList.add('hidden');
+                if (teacherNav) teacherNav.classList.remove('hidden');
+                if (switchStudentBtn) switchStudentBtn.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white";
+                if (switchTeacherBtn) switchTeacherBtn.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all text-white bg-emerald-500/20 shadow border border-emerald-500/30";
+                showTeacherSection('teacherDashboard');
+                renderTeacherDashboardContent();
+            } else {
+                if (studentNav) studentNav.classList.remove('hidden');
+                if (teacherNav) teacherNav.classList.add('hidden');
+                if (switchStudentBtn) switchStudentBtn.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all text-white bg-cyan-500/20 shadow border border-cyan-500/30";
+                if (switchTeacherBtn) switchTeacherBtn.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white";
+                showSection('classnotes');
+            }
+        }
+
+        // Switch role directly from sidebar toggle
+        function switchActiveRole(role) {
+            applyUserWorkspace(role);
+            showToast(`Switched to ${role === 'teacher' ? 'Teacher / Faculty Portal' : 'Student Workspace'}`);
+        }
+
+        // Teacher Section Switching
+        function showTeacherSection(sectionId) {
+            closeAllMenus();
+            const teacherSections = [
+                'teacherDashboardSection',
+                'teacherScheduleSection',
+                'teacherSubmissionsSection',
+                'teacherHandoutsSection',
+                'teacherAttendanceSection',
+                'teacherExamsSection'
+            ];
+
+            // Hide student sections
+            const studentSections = [
+                'dashboardSection',
+                'classnotesSection',
+                'roughnotesSection',
+                'notebookDetailSection',
+                'textbookSection',
+                'scheduleSection'
+            ];
+            studentSections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            document.getElementById('roughNotesHeaderAction')?.classList.add('hidden');
+
+            // Hide all teacher sections
+            teacherSections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            // Reset teacher nav button styles
+            const navIds = [
+                'navTeacherDashboard',
+                'navTeacherSchedule',
+                'navTeacherSubmissions',
+                'navTeacherHandouts',
+                'navTeacherAttendance',
+                'navTeacherExams',
+                'navTeacherAI'
+            ];
+            navIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors';
+            });
+
+            // Show selected section
+            const targetSection = document.getElementById(sectionId + 'Section');
+            if (targetSection) targetSection.classList.remove('hidden');
+
+            // Update Breadcrumb & Nav styles
+            const breadcrumbPrefix = document.getElementById('breadcrumbPrefix');
+            const breadcrumbTitle = document.getElementById('breadcrumbTitle');
+            const activeNav = document.getElementById('nav' + sectionId.charAt(0).toUpperCase() + sectionId.slice(1));
+
+            if (breadcrumbPrefix) breadcrumbPrefix.innerText = 'Faculty /';
+
+            if (sectionId === 'teacherDashboard') {
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Teacher Dashboard';
+                if (activeNav) activeNav.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-emerald-500/20 font-medium transition-colors border border-emerald-500/30';
+                renderTeacherDashboardContent();
+            } else if (sectionId === 'teacherSubmissions') {
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Student Submissions & Grading';
+                if (activeNav) activeNav.className = 'flex items-center justify-between px-3 py-2.5 rounded-xl text-white bg-emerald-500/20 font-medium transition-colors border border-emerald-500/30';
+                renderSubmissionsList(currentSubFilter);
+            } else if (sectionId === 'teacherSchedule') {
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'My Lectures & Timetable';
+                if (activeNav) activeNav.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-emerald-500/20 font-medium transition-colors border border-emerald-500/30';
+                renderTeacherSchedule();
+            } else if (sectionId === 'teacherHandouts') {
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Zero-Paper Handouts';
+                if (activeNav) activeNav.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-emerald-500/20 font-medium transition-colors border border-emerald-500/30';
+                renderHandoutsList();
+            } else if (sectionId === 'teacherAttendance') {
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Digital Attendance Roll Call';
+                if (activeNav) activeNav.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-emerald-500/20 font-medium transition-colors border border-emerald-500/30';
+                renderAttendanceRoster();
+            } else if (sectionId === 'teacherExams') {
+                if (breadcrumbTitle) breadcrumbTitle.innerText = 'Paperless Exams & Quizzes';
+                if (activeNav) activeNav.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-white bg-emerald-500/20 font-medium transition-colors border border-emerald-500/30';
+            }
+        }
+
+        // Render Priority Submissions Queue in Teacher Dashboard
+        function renderTeacherDashboardContent() {
+            const list = document.getElementById('teacherPrioritySubmissionsList');
+            const pendingCount = teacherSubmissionsData.filter(s => s.status === 'grading').length;
+            const pendingDisplay = document.getElementById('teacherPendingCountDisplay');
+            const badge = document.getElementById('teacherSubmissionsCountBadge');
+
+            if (pendingDisplay) pendingDisplay.innerText = pendingCount;
+            if (badge) badge.innerText = `${pendingCount} New`;
+
+            if (!list) return;
+            const priorityItems = teacherSubmissionsData.filter(s => s.status === 'grading');
+
+            if (priorityItems.length === 0) {
+                list.innerHTML = `
+                    <div class="p-6 rounded-2xl bg-white/5 border border-white/10 text-center space-y-2">
+                        <i class="fa-solid fa-circle-check text-2xl text-emerald-400"></i>
+                        <p class="text-xs font-semibold text-white">All Submissions Graded!</p>
+                        <p class="text-[11px] text-slate-400">No pending student assignments in your evaluation queue.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = priorityItems.map(sub => `
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-amber-500/30 transition-all space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white">
+                                ${sub.studentName.charAt(0)}
+                            </div>
+                            <div>
+                                <span class="font-bold text-xs text-white">${sub.studentName}</span>
+                                <span class="text-[10px] text-slate-400 ml-1">· ${sub.timestamp}</span>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Needs Grading</span>
+                    </div>
+                    <div class="text-xs text-slate-300 font-medium leading-snug">${sub.title}</div>
+                    <div class="flex items-center justify-between pt-1 text-[11px]">
+                        <span class="text-emerald-400 font-mono">+${sub.sheetsSaved} sheets saved</span>
+                        <button type="button" onclick="openGradingModal('${sub.id}')" class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold cursor-pointer transition-all">
+                            Evaluate
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Filter and Render All Student Submissions
+        function filterSubmissions(status) {
+            currentSubFilter = status;
+            ['all', 'grading', 'verified'].forEach(f => {
+                const btn = document.getElementById(`subFilter-${f}`);
+                if (!btn) return;
+                if (f === status) {
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-white/20 text-white text-xs font-semibold transition-all';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition-all';
+                }
+            });
+            renderSubmissionsList(status);
+        }
+
+        function renderSubmissionsList(filter) {
+            const container = document.getElementById('submissionsCardsContainer');
+            if (!container) return;
+
+            let items = teacherSubmissionsData;
+            if (filter === 'grading') {
+                items = teacherSubmissionsData.filter(s => s.status === 'grading');
+            } else if (filter === 'verified') {
+                items = teacherSubmissionsData.filter(s => s.status !== 'grading');
+            }
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 rounded-2xl bg-white/5 border border-white/10 text-center space-y-2">
+                        <i class="fa-solid fa-inbox text-3xl text-slate-500"></i>
+                        <p class="text-xs font-semibold text-white">No submissions match the filter.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(sub => `
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-white/20 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-sm text-white">${sub.studentName}</span>
+                            <span class="text-xs text-slate-400 font-mono">(${sub.studentEmail})</span>
+                            ${sub.status === 'grading'
+                                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Needs Grading</span>`
+                                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1"><i class="fa-solid fa-check"></i> ${sub.grade || 'Graded'}</span>`
+                            }
+                        </div>
+                        <h4 class="text-xs font-semibold text-cyan-300">${sub.course} · ${sub.title}</h4>
+                        <div class="text-xs text-slate-400 flex items-center gap-2 flex-wrap">
+                            <span class="text-emerald-400 font-mono font-bold">+${sub.sheetsSaved} sheets saved</span>
+                            <span aria-hidden="true">·</span>
+                            <span class="font-mono text-[11px] text-slate-400">${sub.hash}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>${sub.timestamp}</span>
+                        </div>
+                        ${sub.feedback ? `<p class="text-[11px] text-slate-300 italic pt-1">Notes: "${sub.feedback}"</p>` : ''}
+                    </div>
+
+                    <div class="shrink-0 flex items-center gap-2 self-end md:self-center">
+                        <button type="button" onclick="openGradingModal('${sub.id}')" class="px-4 py-2 rounded-xl ${sub.status === 'grading' ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold' : 'bg-white/10 hover:bg-white/15 text-slate-200 font-semibold'} text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-solid ${sub.status === 'grading' ? 'fa-pen-to-square' : 'fa-eye'}"></i>
+                            <span>${sub.status === 'grading' ? 'Grade & Sign' : 'Review Score'}</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Teacher Schedule View
+        function renderTeacherSchedule() {
+            const grid = document.getElementById('teacherScheduleGrid');
+            if (!grid) return;
+
+            const teacherPeriods = [
+                { time: "09:00 - 09:50 AM", subject: "MTH-220 Vector Calculus", room: "Room 302", students: 42, note: "Matrix Spectral Theorem & Eigenvalues" },
+                { time: "09:55 - 10:45 AM", subject: "PHY-301 Advanced Physics", room: "Physics Lab 2", students: 38, note: "Carnot Heat Engine & Digital Indicator Verification" },
+                { time: "01:30 - 02:20 PM", subject: "ENV-204 Ecology & Biosystems", room: "Bio Lab 3", students: 34, note: "Carbon Cycles & Automated Soil Sensor Sampling" },
+                { time: "04:15 - 05:00 PM", subject: "CS-210 Data Structures Lab", room: "Eco-Tech Lab", students: 28, note: "Graph Traversal & Paperless Algorithm Notebooks" }
+            ];
+
+            grid.innerHTML = teacherPeriods.map(p => `
+                <div class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-cyan-500/30 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 font-mono">${p.time}</span>
+                            <span class="font-bold text-white text-sm">${p.subject}</span>
+                        </div>
+                        <div class="text-xs text-slate-400">
+                            <strong>${p.room}</strong> · ${p.students} Enrolled Students · <span class="text-slate-300">${p.note}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="launchLiveSlate('${p.subject}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-chalkboard"></i>
+                            <span>Launch Live Slate</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Handouts List
+        function renderHandoutsList() {
+            const list = document.getElementById('publishedHandoutsList');
+            if (!list) return;
+
+            list.innerHTML = teacherHandoutsData.map(h => `
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">${h.subject}</span>
+                        <span class="text-xs text-emerald-400 font-mono font-bold">+${h.pagesEliminated} pages/student</span>
+                    </div>
+                    <h4 class="font-bold text-sm text-white">${h.title}</h4>
+                    <p class="text-xs text-slate-400 line-clamp-2">${h.notes}</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs text-slate-400">
+                        <span>${h.downloads} Students Downloaded</span>
+                        <button type="button" onclick="showToast('Course packet downloaded as vector PDF')" class="text-cyan-400 hover:underline">Download PDF</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handlePublishHandout(e) {
+            e.preventDefault();
+            const titleInput = document.getElementById('handoutTitleInput');
+            const subjectInput = document.getElementById('handoutSubjectInput');
+            const notesInput = document.getElementById('handoutNotesInput');
+
+            const newHandout = {
+                id: 'hnd_' + Date.now(),
+                title: titleInput.value.trim(),
+                subject: subjectInput.value,
+                date: 'Just now',
+                downloads: 0,
+                pagesEliminated: 42,
+                notes: notesInput.value.trim() || 'Digital lecture handout and problem set published without physical printing.'
+            };
+
+            teacherHandoutsData.unshift(newHandout);
+            titleInput.value = '';
+            notesInput.value = '';
+            renderHandoutsList();
+            showToast('Digital Course Handout published to all enrolled students! (~42 sheets paper saved per student)');
+        }
+
+        // Attendance Roster
+        function renderAttendanceRoster() {
+            const roster = document.getElementById('attendanceRosterList');
+            if (!roster) return;
+
+            roster.innerHTML = attendanceRosterData.map(st => `
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white">
+                            ${st.name.charAt(0)}
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-white">${st.name}</div>
+                            <div class="text-[11px] text-slate-400 font-mono">${st.rollNo}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="setStudentAttendance(${st.id}, 'present')" class="px-3 py-1 rounded-lg text-xs font-semibold ${st.status === 'present' ? 'bg-emerald-500 text-white font-bold shadow' : 'bg-white/5 text-slate-400 hover:text-white'} transition-all cursor-pointer">
+                            Present
+                        </button>
+                        <button type="button" onclick="setStudentAttendance(${st.id}, 'late')" class="px-3 py-1 rounded-lg text-xs font-semibold ${st.status === 'late' ? 'bg-amber-500 text-white font-bold shadow' : 'bg-white/5 text-slate-400 hover:text-white'} transition-all cursor-pointer">
+                            Late
+                        </button>
+                        <button type="button" onclick="setStudentAttendance(${st.id}, 'absent')" class="px-3 py-1 rounded-lg text-xs font-semibold ${st.status === 'absent' ? 'bg-rose-500 text-white font-bold shadow' : 'bg-white/5 text-slate-400 hover:text-white'} transition-all cursor-pointer">
+                            Absent
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            updateAttendanceSummary();
+        }
+
+        function setStudentAttendance(id, status) {
+            const student = attendanceRosterData.find(s => s.id === id);
+            if (student) {
+                student.status = status;
+                renderAttendanceRoster();
+            }
+        }
+
+        function updateAttendanceSummary() {
+            const presentCount = attendanceRosterData.filter(s => s.status === 'present').length;
+            const rateDisplay = document.getElementById('attendanceRateDisplay');
+            if (rateDisplay) {
+                const rate = Math.round((presentCount / attendanceRosterData.length) * 100);
+                rateDisplay.innerText = `Rate: ${rate}% Present`;
+            }
+        }
+
+        function saveAttendanceRecord() {
+            const presentCount = attendanceRosterData.filter(s => s.status === 'present').length;
+            showToast(`Attendance recorded! ${presentCount}/${attendanceRosterData.length} students logged. Cryptographic SHA-256 seal stored.`);
+        }
+
+        // Open Grading Modal
+        function openGradingModal(subId) {
+            currentGradingSubId = subId;
+            const sub = teacherSubmissionsData.find(s => s.id === subId);
+            if (!sub) return;
+
+            const modal = document.getElementById('teacherGradingModal');
+            if (!modal) return;
+
+            document.getElementById('gradingModalTitle').innerText = `Grade Submission: ${sub.title}`;
+            document.getElementById('gradingModalStudentMeta').innerText = `${sub.studentName} · ${sub.course}`;
+            document.getElementById('gradingModalHash').innerText = sub.hash;
+            document.getElementById('gradingModalSheetsSaved').innerText = `+${sub.sheetsSaved} sheets conserved`;
+            document.getElementById('gradingModalDocumentPreview').innerText = sub.preview;
+            document.getElementById('gradingFeedbackInput').value = sub.feedback || 'Great clarity and execution. Well structured proof.';
+
+            if (sub.grade) {
+                document.getElementById('gradingLetterGrade').value = sub.grade;
+            }
+            if (sub.points) {
+                document.getElementById('gradingPointsInput').value = sub.points;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeGradingModal() {
+            document.getElementById('teacherGradingModal')?.classList.add('hidden');
+            currentGradingSubId = null;
+        }
+
+        function confirmSubmitGrade() {
+            if (!currentGradingSubId) return;
+            const sub = teacherSubmissionsData.find(s => s.id === currentGradingSubId);
+            if (!sub) return;
+
+            const letterGrade = document.getElementById('gradingLetterGrade').value;
+            const points = document.getElementById('gradingPointsInput').value;
+            const feedback = document.getElementById('gradingFeedbackInput').value;
+
+            sub.status = 'verified';
+            sub.grade = letterGrade;
+            sub.points = points;
+            sub.feedback = feedback;
+
+            closeGradingModal();
+            renderTeacherDashboardContent();
+            renderSubmissionsList(currentSubFilter);
+            showToast(`Grade ${letterGrade} signed & returned to ${sub.studentName}! (+${sub.sheetsSaved} sheets conserved)`);
+        }
+
+        // Live Digital Slate Whiteboard Simulator
+        let slateCanvas = null;
+        let slateCtx = null;
+        let isDrawingSlate = false;
+        let slateColor = '#22d3ee';
+        let slateTool = 'pen';
+
+        function launchLiveSlate(className) {
+            const modal = document.getElementById('liveSlateModal');
+            if (!modal) return;
+            document.getElementById('liveSlateClassName').innerText = className;
+            modal.classList.remove('hidden');
+
+            slateCanvas = document.getElementById('liveSlateCanvas');
+            if (slateCanvas) {
+                slateCanvas.width = slateCanvas.parentElement.clientWidth;
+                slateCanvas.height = slateCanvas.parentElement.clientHeight - 60;
+                slateCtx = slateCanvas.getContext('2d');
+                slateCtx.strokeStyle = slateColor;
+                slateCtx.lineWidth = 3;
+                slateCtx.lineCap = 'round';
+
+                slateCanvas.onmousedown = (e) => {
+                    isDrawingSlate = true;
+                    slateCtx.beginPath();
+                    slateCtx.moveTo(e.offsetX, e.offsetY);
+                };
+                slateCanvas.onmousemove = (e) => {
+                    if (!isDrawingSlate) return;
+                    slateCtx.lineTo(e.offsetX, e.offsetY);
+                    slateCtx.stroke();
+                };
+                slateCanvas.onmouseup = () => { isDrawingSlate = false; };
+                slateCanvas.onmouseleave = () => { isDrawingSlate = false; };
+            }
+            showToast(`Broadcasting live interactive slate for ${className}!`);
+        }
+
+        function setSlateTool(tool, color) {
+            slateTool = tool;
+            slateColor = color;
+            if (slateCtx) {
+                slateCtx.strokeStyle = color;
+                slateCtx.lineWidth = tool === 'eraser' ? 24 : 3;
+            }
+        }
+
+        function clearLiveSlateCanvas() {
+            if (slateCanvas && slateCtx) {
+                slateCtx.clearRect(0, 0, slateCanvas.width, slateCanvas.height);
+            }
+        }
+
+        function saveSlateNotes() {
+            showToast('Slate notes encrypted & broadcast to all student notebooks! Zero physical paper waste.');
+        }
+
+        function closeLiveSlate() {
+            document.getElementById('liveSlateModal')?.classList.add('hidden');
+        }
+
+        // Open AI Copilot for Teachers
+        function openTeacherAICopilot() {
+            toggleAIAssistant();
+            const input = document.getElementById('aiChatInput');
+            if (input) {
+                input.value = "Create a 50-minute zero-paper lesson plan for MTH-220 Vector Calculus covering Matrix Eigenvalues and real-world environmental applications.";
+                input.focus();
+            }
+        }
+
+        // Switch between Student Sections
         function showSection(section) {
             closeAllMenus();
             const dashboardSection = document.getElementById('dashboardSection');
@@ -1461,6 +2694,20 @@
             const scheduleSection = document.getElementById('scheduleSection');
             const roughNotesHeaderAction = document.getElementById('roughNotesHeaderAction');
 
+            // Hide teacher sections if showing student section
+            const teacherSections = [
+                'teacherDashboardSection',
+                'teacherScheduleSection',
+                'teacherSubmissionsSection',
+                'teacherHandoutsSection',
+                'teacherAttendanceSection',
+                'teacherExamsSection'
+            ];
+            teacherSections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
             const navClassnotes = document.getElementById('navClassnotes');
             const navDashboard = document.getElementById('navDashboard');
             const navRoughNotes = document.getElementById('navRoughNotes');
@@ -1470,7 +2717,7 @@
             const breadcrumbPrefix = document.getElementById('breadcrumbPrefix');
             const breadcrumbTitle = document.getElementById('breadcrumbTitle');
 
-            // Hide all views first
+            // Hide all student views first
             if (dashboardSection) dashboardSection.classList.add('hidden');
             if (classnotesSection) classnotesSection.classList.add('hidden');
             if (roughnotesSection) roughnotesSection.classList.add('hidden');
@@ -1479,7 +2726,7 @@
             if (scheduleSection) scheduleSection.classList.add('hidden');
             if (roughNotesHeaderAction) roughNotesHeaderAction.classList.add('hidden');
 
-            // Reset nav styles
+            // Reset student nav styles
             [navClassnotes, navDashboard, navRoughNotes, navTextBook, navSchedule].forEach(el => {
                 if (el) el.className = 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 font-medium transition-colors';
             });
@@ -1523,7 +2770,7 @@
             if (currentRole === 'student') {
                 emailInput.value = "srikanth.reddy@ecoclass.edu";
             } else if (currentRole === 'teacher') {
-                emailInput.value = "dr.smith@ecoclass.edu";
+                emailInput.value = "dr.vance@faculty.ecoclass.edu";
             } else {
                 emailInput.value = "admin.root@ecoclass.edu";
             }
@@ -1591,7 +2838,10 @@
 
                 setTimeout(() => {
                     document.getElementById('dashboardView').classList.remove('hidden');
-                }, 800);
+                    applyUserWorkspace(currentRole);
+                    submitBtn.innerHTML = `<span>Access Paperless Portal</span><i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>`;
+                    submitBtn.disabled = false;
+                }, 700);
             }
         }
 
@@ -1677,8 +2927,7 @@
             });
         });
 
-        // EcoClass AI Assistant Logic (Groq API with llama-3.3-70b-versatile and fallback)
-        const GROQ_API_KEY = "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";
+        // EcoClass AI Assistant Logic
         let groqConversation = [
             {
                 role: "system",
@@ -1833,49 +3082,24 @@
             if (sendBtn) sendBtn.disabled = true;
 
             try {
-                // Try preferred model llama-3.3-70b-versatile
-                let response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                const response = await fetch("/api/chat", {
                     method: "POST",
                     headers: {
-                        "Authorization": `Bearer ${GROQ_API_KEY}`,
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        model: "llama-3.3-70b-versatile",
-                        messages: groqConversation,
-                        temperature: 0.7,
-                        max_tokens: 1024
+                        messages: groqConversation
                     })
                 });
 
-                let data = await response.json();
-
-                // If llama-3.3-70b-versatile returns model_not_found, fallback seamlessly to available top model
-                if (data.error && data.error.code === "model_not_found") {
-                    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-                        method: "POST",
-                        headers: {
-                            "Authorization": `Bearer ${GROQ_API_KEY}`,
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            model: "openai/gpt-oss-120b",
-                            messages: groqConversation,
-                            temperature: 0.7,
-                            max_tokens: 1024
-                        })
-                    });
-                    data = await response.json();
-                }
-
+                const data = await response.json();
                 removeTypingIndicator(typingId);
 
-                if (data.choices && data.choices[0] && data.choices[0].message) {
-                    const reply = data.choices[0].message.content;
-                    appendAssistantMessage(reply);
-                    groqConversation.push({ role: "assistant", content: reply });
-                } else if (data.error) {
-                    appendAssistantMessage(`Notice: ${data.error.message || 'Unable to generate response.'}`);
+                if (data && data.reply) {
+                    appendAssistantMessage(data.reply);
+                    groqConversation.push({ role: "assistant", content: data.reply });
+                } else if (data && data.error) {
+                    appendAssistantMessage(`Notice: ${data.error.message || data.error || 'Unable to generate response.'}`);
                 } else {
                     appendAssistantMessage("I received your request and am ready to help you with your coursework.");
                 }
