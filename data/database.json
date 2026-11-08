@@ -1,0 +1,128 @@
+{
+  "users": [
+    {
+      "id": "STU-2026-8819",
+      "name": "Srikanth Reddy",
+      "role": "student",
+      "roleLabel": "Student",
+      "dept": "Grade 11-A (Computer Science)",
+      "email": "student.reddy@ecoclass.edu",
+      "status": "Active",
+      "joined": "Just now"
+    },
+    {
+      "id": "STU-2026-8819",
+      "name": "Srikanth Reddy",
+      "role": "student",
+      "roleLabel": "Student",
+      "dept": "Grade 11-A (Computer Science)",
+      "email": "srikanth.reddy@ecoclass.edu",
+      "status": "Active",
+      "joined": "Sep 2025"
+    },
+    {
+      "id": "FAC-2026-0412",
+      "name": "Dr. Marcus Vance",
+      "role": "teacher",
+      "roleLabel": "Faculty",
+      "dept": "Department of Earth & Ecological Sciences",
+      "email": "dr.vance@faculty.ecoclass.edu",
+      "status": "Active",
+      "joined": "Aug 2024"
+    },
+    {
+      "id": "ADM-2026-0008",
+      "name": "Elena Rostova",
+      "role": "admin",
+      "roleLabel": "Administrator",
+      "dept": "Office of the Registrar & Academic Operations",
+      "email": "admin.root@ecoclass.edu",
+      "status": "Active",
+      "joined": "Jan 2024"
+    }
+  ],
+  "exams": [
+    {
+      "id": "ex_1794122640681",
+      "title": "Advanced Molecular Physics",
+      "subject": "Physics",
+      "classGrade": "Grade 11-A",
+      "date": "2026-04-28",
+      "time": "09:30 AM",
+      "duration": 90,
+      "status": "Scheduled",
+      "totalMarks": 100,
+      "passingMarks": 40,
+      "createdAt": "2026-11-08T07:24:00.681Z"
+    }
+  ],
+  "announcements": [],
+  "attendance": [],
+  "submissions": [],
+  "activities": [
+    {
+      "id": "act_1794122649623",
+      "timestamp": "2026-11-08T07:24:09.623Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Srikanth Reddy (STU-2026-8819) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794122640681",
+      "timestamp": "2026-11-08T07:24:00.681Z",
+      "timeAgo": "Just now",
+      "title": "Exam Created",
+      "desc": "New assessment \"Advanced Molecular Physics\" scheduled for Grade 11-A.",
+      "icon": "fa-solid fa-file-circle-plus text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794122640644",
+      "timestamp": "2026-11-08T07:24:00.644Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Elena Rostova (ADM-2026-0008) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794122634381",
+      "timestamp": "2026-11-08T07:23:54.381Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Elena Rostova (ADM-2026-0008) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1",
+      "timestamp": "2026-11-08T07:17:05.678Z",
+      "timeAgo": "Today",
+      "title": "Persistent Ledger Operational",
+      "desc": "EcoEd Paperless Database storage synchronized with hardware encryption.",
+      "icon": "fa-solid fa-shield-halved text-emerald-600 bg-emerald-50"
+    }
+  ],
+  "sessions": [
+    {
+      "token": "2bb6dab9b59f1e4a01a361a523f1dd2296d1b8b06d570a40114af62566c90767",
+      "userId": "ADM-2026-0008",
+      "role": "admin",
+      "createdAt": "2026-11-08T07:23:54.380Z",
+      "expiresAt": "2026-11-15T07:23:54.380Z"
+    },
+    {
+      "token": "ee22efb1d705533b9282947232adbe6d8c06671379d02f9dd5f12094f2827ea9",
+      "userId": "ADM-2026-0008",
+      "role": "admin",
+      "createdAt": "2026-11-08T07:24:00.644Z",
+      "expiresAt": "2026-11-15T07:24:00.644Z"
+    },
+    {
+      "token": "714d1b5bc31b99c1e60ad5a15997f8260bc90059e3ee6595bb10c2022e8596d3",
+      "userId": "STU-2026-8819",
+      "role": "student",
+      "createdAt": "2026-11-08T07:24:09.622Z",
+      "expiresAt": "2026-11-15T07:24:09.622Z"
+    }
+  ],
+  "files": []
+}

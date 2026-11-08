@@ -4,6 +4,13 @@
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+  --color-eco-50: #ecfeff;
+  --color-eco-100: #cffafe;
+  --color-eco-400: #22d3ee;
+  --color-eco-500: #06b6d4;
+  --color-eco-600: #0891b2;
+  --color-eco-700: #0e7490;
+  --color-eco-900: #164e63;
 }
 
 @layer base {
@@ -11,4 +18,3 @@
     font-family: var(--font-sans);
   }
 }
-
