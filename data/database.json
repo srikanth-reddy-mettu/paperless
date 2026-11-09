@@ -6,17 +6,41 @@
       "role": "student",
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
-      "email": "student.reddy@ecoclass.edu",
+      "email": "srikanth.reddy@ecoclass.edu",
+      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
       "status": "Active",
-      "joined": "Just now"
+      "joined": "Sep 2025"
     },
     {
-      "id": "STU-2026-8819",
-      "name": "Srikanth Reddy",
+      "id": "STU-2026-5001",
+      "name": "Emma Carter",
       "role": "student",
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
-      "email": "srikanth.reddy@ecoclass.edu",
+      "email": "emma.carter@student.ecoclass.edu",
+      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "status": "Active",
+      "joined": "Sep 2025"
+    },
+    {
+      "id": "STU-2026-5002",
+      "name": "Liam Johnson",
+      "role": "student",
+      "roleLabel": "Student",
+      "dept": "Grade 11-A (Physics & Math)",
+      "email": "liam.johnson@student.ecoclass.edu",
+      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "status": "Active",
+      "joined": "Sep 2025"
+    },
+    {
+      "id": "STU-2026-5003",
+      "name": "Olivia Smith",
+      "role": "student",
+      "roleLabel": "Student",
+      "dept": "Grade 11-A (Computer Science)",
+      "email": "olivia.smith@student.ecoclass.edu",
+      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -27,6 +51,7 @@
       "roleLabel": "Faculty",
       "dept": "Department of Earth & Ecological Sciences",
       "email": "dr.vance@faculty.ecoclass.edu",
+      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
       "status": "Active",
       "joined": "Aug 2024"
     },
@@ -37,6 +62,7 @@
       "roleLabel": "Administrator",
       "dept": "Office of the Registrar & Academic Operations",
       "email": "admin.root@ecoclass.edu",
+      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
       "status": "Active",
       "joined": "Jan 2024"
     }
@@ -50,78 +76,238 @@
       "date": "2026-04-28",
       "time": "09:30 AM",
       "duration": 90,
-      "status": "Scheduled",
+      "status": "Published",
       "totalMarks": 100,
       "passingMarks": 40,
       "createdAt": "2026-11-08T07:24:00.681Z"
+    },
+    {
+      "id": "ex_1794122640682",
+      "title": "Calculus & Linear Algebra Midterm",
+      "subject": "Maths",
+      "classGrade": "Grade 11-A",
+      "date": "2026-05-04",
+      "time": "10:00 AM",
+      "duration": 60,
+      "status": "Scheduled",
+      "totalMarks": 100,
+      "passingMarks": 40,
+      "createdAt": "2026-11-08T08:00:00.000Z"
     }
   ],
-  "announcements": [],
-  "attendance": [],
-  "submissions": [],
+  "announcements": [
+    {
+      "id": "ann_1",
+      "title": "Semester Final Assessment Schedule Published",
+      "audience": "Campus Wide",
+      "priority": "High",
+      "date": "Apr 15, 2026",
+      "content": "All students must ensure their digital tablets are synchronized before the upcoming Spring Examination Cycle."
+    },
+    {
+      "id": "ann_2",
+      "title": "100% Zero-Paper Campus Milestone Achieved",
+      "audience": "Faculty & Students",
+      "priority": "Normal",
+      "date": "Apr 10, 2026",
+      "content": "Over 240,000 sheets of paper and 28 mature trees saved to date using our digital submission workflow."
+    }
+  ],
+  "attendance": [
+    {
+      "id": "att_init_1",
+      "studentId": "STU-2026-8819",
+      "studentName": "Srikanth Reddy",
+      "classGrade": "Grade 11-A",
+      "date": "2026-04-18",
+      "status": "Late",
+      "time": "01:00 PM",
+      "verifier": "Dr. Marcus Vance"
+    },
+    {
+      "id": "att_init_2",
+      "studentId": "STU-2026-5001",
+      "studentName": "Emma Carter",
+      "classGrade": "Grade 11-A",
+      "date": "2026-04-18",
+      "status": "Present",
+      "time": "08:58 AM",
+      "verifier": "Dr. Marcus Vance"
+    },
+    {
+      "id": "att_init_3",
+      "studentId": "STU-2026-5002",
+      "studentName": "Liam Johnson",
+      "classGrade": "Grade 11-A",
+      "date": "2026-04-18",
+      "status": "Late",
+      "time": "09:15 AM",
+      "verifier": "Dr. Marcus Vance"
+    },
+    {
+      "id": "att_init_4",
+      "studentId": "STU-2026-5003",
+      "studentName": "Olivia Smith",
+      "classGrade": "Grade 11-A",
+      "date": "2026-04-18",
+      "status": "Present",
+      "time": "08:55 AM",
+      "verifier": "Dr. Marcus Vance"
+    }
+  ],
+  "submissions": [
+    {
+      "id": "sub_1794229259459",
+      "studentId": "STU-2026-8819",
+      "studentName": "Srikanth Reddy",
+      "assignmentTitle": "Advanced Quantum Circuits",
+      "subject": "Computer Science",
+      "submittedAt": "Nov 9, 2026",
+      "status": "Graded",
+      "score": 96,
+      "feedback": "Superb zero-paper quantum circuit synthesis."
+    },
+    {
+      "id": "sub_1",
+      "studentId": "STU-2026-8819",
+      "studentName": "Srikanth Reddy",
+      "assignmentTitle": "Vector Calculus & Linear Transformations",
+      "subject": "Maths",
+      "submittedAt": "Apr 16, 2026",
+      "status": "Graded",
+      "score": 94,
+      "fileUrl": "/api/files/sample_vector_calculus.pdf"
+    },
+    {
+      "id": "sub_2",
+      "studentId": "STU-2026-5001",
+      "studentName": "Emma Carter",
+      "assignmentTitle": "Assignment 3 Linear Algebra",
+      "subject": "Maths",
+      "submittedAt": "Apr 16, 2026",
+      "status": "Graded",
+      "score": 88,
+      "fileUrl": "/api/files/linear_algebra_3.pdf"
+    },
+    {
+      "id": "sub_3",
+      "studentId": "STU-2026-5002",
+      "studentName": "Liam Johnson",
+      "assignmentTitle": "Homework 4 Thermodynamics",
+      "subject": "Physics",
+      "submittedAt": "Apr 16, 2026",
+      "status": "Pending",
+      "score": null,
+      "fileUrl": "/api/files/thermo_hw4.pdf"
+    }
+  ],
+  "handouts": [
+    {
+      "id": "hnd_1",
+      "title": "Chapter 5: Differential Equations & Matrices",
+      "subject": "Maths",
+      "classGrade": "Grade 11-A",
+      "fileUrl": "/api/files/ch5_diff_eq.pdf",
+      "date": "Apr 16, 2026",
+      "status": "Delivered"
+    },
+    {
+      "id": "hnd_2",
+      "title": "Thermodynamics Lab Protocols & Safety Manual",
+      "subject": "Physics",
+      "classGrade": "Grade 11-A",
+      "fileUrl": "/api/files/thermo_lab.pdf",
+      "date": "Apr 12, 2026",
+      "status": "Delivered"
+    }
+  ],
   "activities": [
     {
-      "id": "act_1794122649623",
-      "timestamp": "2026-11-08T07:24:09.623Z",
+      "id": "act_1794229259484_y2ba",
+      "timestamp": "2026-11-09T13:00:59.484Z",
+      "timeAgo": "Just now",
+      "title": "Submission Graded",
+      "desc": "Grade of 96/100 published for Srikanth Reddy on \"Advanced Quantum Circuits\".",
+      "icon": "fa-solid fa-star text-amber-600 bg-amber-50"
+    },
+    {
+      "id": "act_1794229259460_42ig",
+      "timestamp": "2026-11-09T13:00:59.460Z",
+      "timeAgo": "Just now",
+      "title": "Submission Received",
+      "desc": "Assignment \"Advanced Quantum Circuits\" uploaded by Srikanth Reddy.",
+      "icon": "fa-solid fa-cloud-arrow-up text-purple-600 bg-purple-50"
+    },
+    {
+      "id": "act_1794229259433_m5t8",
+      "timestamp": "2026-11-09T13:00:59.433Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Dr. Marcus Vance (FAC-2026-0412) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794229253188_ikm0",
+      "timestamp": "2026-11-09T13:00:53.188Z",
+      "timeAgo": "Just now",
+      "title": "Attendance Saved",
+      "desc": "Roster attendance recorded for 1 students without duplication.",
+      "icon": "fa-solid fa-clipboard-user text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794229253169_vnkm",
+      "timestamp": "2026-11-09T13:00:53.169Z",
+      "timeAgo": "Just now",
+      "title": "Attendance Saved",
+      "desc": "Roster attendance recorded for 1 students without duplication.",
+      "icon": "fa-solid fa-clipboard-user text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794229228485_xc3o",
+      "timestamp": "2026-11-09T13:00:28.485Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Elena Rostova (ADM-2026-0008) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794229217321_n9gy",
+      "timestamp": "2026-11-09T13:00:17.321Z",
       "timeAgo": "Just now",
       "title": "User Session Started",
       "desc": "Srikanth Reddy (STU-2026-8819) signed in under SSL encryption.",
       "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
     },
     {
-      "id": "act_1794122640681",
-      "timestamp": "2026-11-08T07:24:00.681Z",
-      "timeAgo": "Just now",
-      "title": "Exam Created",
-      "desc": "New assessment \"Advanced Molecular Physics\" scheduled for Grade 11-A.",
-      "icon": "fa-solid fa-file-circle-plus text-emerald-600 bg-emerald-50"
-    },
-    {
-      "id": "act_1794122640644",
-      "timestamp": "2026-11-08T07:24:00.644Z",
-      "timeAgo": "Just now",
-      "title": "User Session Started",
-      "desc": "Elena Rostova (ADM-2026-0008) signed in under SSL encryption.",
-      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
-    },
-    {
-      "id": "act_1794122634381",
-      "timestamp": "2026-11-08T07:23:54.381Z",
-      "timeAgo": "Just now",
-      "title": "User Session Started",
-      "desc": "Elena Rostova (ADM-2026-0008) signed in under SSL encryption.",
-      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
-    },
-    {
-      "id": "act_1",
-      "timestamp": "2026-11-08T07:17:05.678Z",
+      "id": "act_init",
+      "timestamp": "2026-04-18T08:00:00.000Z",
       "timeAgo": "Today",
-      "title": "Persistent Ledger Operational",
+      "title": "Institutional Registry Verified",
       "desc": "EcoEd Paperless Database storage synchronized with hardware encryption.",
       "icon": "fa-solid fa-shield-halved text-emerald-600 bg-emerald-50"
     }
   ],
   "sessions": [
     {
-      "token": "2bb6dab9b59f1e4a01a361a523f1dd2296d1b8b06d570a40114af62566c90767",
-      "userId": "ADM-2026-0008",
-      "role": "admin",
-      "createdAt": "2026-11-08T07:23:54.380Z",
-      "expiresAt": "2026-11-15T07:23:54.380Z"
-    },
-    {
-      "token": "ee22efb1d705533b9282947232adbe6d8c06671379d02f9dd5f12094f2827ea9",
-      "userId": "ADM-2026-0008",
-      "role": "admin",
-      "createdAt": "2026-11-08T07:24:00.644Z",
-      "expiresAt": "2026-11-15T07:24:00.644Z"
-    },
-    {
-      "token": "714d1b5bc31b99c1e60ad5a15997f8260bc90059e3ee6595bb10c2022e8596d3",
+      "token": "721bc25f7a57e20e4122bb58646cfafd906ff9de6e92f3237bed130833ad0983",
       "userId": "STU-2026-8819",
       "role": "student",
-      "createdAt": "2026-11-08T07:24:09.622Z",
-      "expiresAt": "2026-11-15T07:24:09.622Z"
+      "createdAt": "2026-11-09T13:00:17.320Z",
+      "expiresAt": "2026-11-16T13:00:17.320Z"
+    },
+    {
+      "token": "e237d338a45e3e3e5984c57e3dcd8a2ea9c97b0afc3d7a95f16ea8f35460a4ec",
+      "userId": "ADM-2026-0008",
+      "role": "admin",
+      "createdAt": "2026-11-09T13:00:28.485Z",
+      "expiresAt": "2026-11-16T13:00:28.485Z"
+    },
+    {
+      "token": "33ca22e3da36638a84d1959dd470236dab6fdee0b1f48f91a399fd41b3e8eeec",
+      "userId": "FAC-2026-0412",
+      "role": "teacher",
+      "createdAt": "2026-11-09T13:00:59.433Z",
+      "expiresAt": "2026-11-16T13:00:59.433Z"
     }
   ],
   "files": []

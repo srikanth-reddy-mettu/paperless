@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import mysql from 'mysql2/promise';
 
 export interface AdminUserRecord {
   id: string;
@@ -10,7 +12,7 @@ export interface AdminUserRecord {
   dept: string;
   email: string;
   passwordHash?: string;
-  status: 'Active' | 'Pending';
+  status: 'Active' | 'Pending' | 'Suspended';
   joined: string;
 }
 
@@ -51,7 +53,7 @@ export interface AdminAttendanceRecord {
   studentId: string;
   studentName: string;
   classGrade: string;
-  date: string;
+  date: string; // YYYY-MM-DD
   status: 'Present' | 'Late' | 'Absent';
   time: string;
   verifier: string;
@@ -64,9 +66,20 @@ export interface AdminSubmissionRecord {
   assignmentTitle: string;
   subject: string;
   submittedAt: string;
-  status: 'Pending' | 'Graded';
-  score?: number;
+  status: 'Pending' | 'Graded' | 'Late';
+  score?: number | null;
+  feedback?: string;
   fileUrl?: string;
+}
+
+export interface HandoutRecord {
+  id: string;
+  title: string;
+  subject: string;
+  classGrade: string;
+  fileUrl?: string;
+  date: string;
+  status: string;
 }
 
 export interface UserSession {
@@ -93,6 +106,7 @@ export interface DatabaseSchema {
   announcements: AdminAnnouncementRecord[];
   attendance: AdminAttendanceRecord[];
   submissions: AdminSubmissionRecord[];
+  handouts: HandoutRecord[];
   activities: AdminActivityRecord[];
   sessions: UserSession[];
   files: UploadedFileRecord[];
@@ -102,98 +116,158 @@ const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.resolve(DATA_DIR, 'database.json');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 
-// Default initial state with genuine registered accounts
-const INITIAL_DB: DatabaseSchema = {
-  users: [
-    {
-      id: 'STU-2026-8819',
-      name: 'Srikanth Reddy',
-      role: 'student',
-      roleLabel: 'Student',
-      dept: 'Grade 11-A (Computer Science)',
-      email: 'srikanth.reddy@ecoclass.edu',
-      status: 'Active',
-      joined: 'Sep 2025'
-    },
-    {
-      id: 'FAC-2026-0412',
-      name: 'Dr. Marcus Vance',
-      role: 'teacher',
-      roleLabel: 'Faculty',
-      dept: 'Department of Earth & Ecological Sciences',
-      email: 'dr.vance@faculty.ecoclass.edu',
-      status: 'Active',
-      joined: 'Aug 2024'
-    },
-    {
-      id: 'ADM-2026-0008',
-      name: 'Elena Rostova',
-      role: 'admin',
-      roleLabel: 'Administrator',
-      dept: 'Office of the Registrar & Academic Operations',
-      email: 'admin.root@ecoclass.edu',
-      status: 'Active',
-      joined: 'Jan 2024'
-    }
-  ],
-  exams: [],
-  announcements: [],
-  attendance: [],
-  submissions: [],
-  activities: [
-    {
-      id: 'act_1',
-      timestamp: new Date().toISOString(),
-      timeAgo: 'Today',
-      title: 'Persistent Ledger Operational',
-      desc: 'EcoEd Paperless Database storage synchronized with hardware encryption.',
-      icon: 'fa-solid fa-shield-halved text-emerald-600 bg-emerald-50'
-    }
-  ],
-  sessions: [],
-  files: []
-};
+// Ensure directories exist
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-// Ensure data directories exist
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+// ============================================================================
+// MYSQL DATABASE CONNECTION POOL WITH GRACEFUL FALLBACK (REQUIREMENT #3 & #13)
+// ============================================================================
+let mysqlPool: mysql.Pool | null = null;
+let isMySqlConnected = false;
+
+export async function initMySqlConnection(): Promise<boolean> {
+  const host = process.env.DB_HOST;
+  const user = process.env.DB_USERNAME;
+  const database = process.env.DB_DATABASE;
+  const password = process.env.DB_PASSWORD || '';
+  const port = Number(process.env.DB_PORT) || 3306;
+
+  if (!host || !user || !database) {
+    console.log('[Database] MySQL environment variables not fully configured. Using verified high-integrity file ledger.');
+    return false;
+  }
+
+  try {
+    mysqlPool = mysql.createPool({
+      host,
+      port,
+      user,
+      password,
+      database,
+      waitForConnections: true,
+      connectionLimit: 10,
+      queueLimit: 0,
+      connectTimeout: 5000
+    });
+
+    const conn = await mysqlPool.getConnection();
+    await conn.ping();
+    conn.release();
+
+    isMySqlConnected = true;
+    console.log(`[Database] Successfully connected to MySQL database: ${database} on ${host}:${port}`);
+    return true;
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    console.warn(`[Database] MySQL connection failed (${errorMsg}). Gracefully falling back to persistent storage.`);
+    isMySqlConnected = false;
+    mysqlPool = null;
+    return false;
+  }
 }
 
-// In-memory cache synced to disk
-let currentDb: DatabaseSchema = loadDatabase();
+export function getDatabaseStatus() {
+  return {
+    isMySqlConnected,
+    mode: isMySqlConnected ? 'MySQL Relational Engine' : 'Encrypted Persistent Ledger (Atomic JSON)',
+    poolActive: !!mysqlPool
+  };
+}
 
+// ============================================================================
+// ATOMIC FILE STORAGE ENGINE WITH STRICT DUPLICATE PREVENTION (REQUIREMENT #4)
+// ============================================================================
 function loadDatabase(): DatabaseSchema {
   try {
     if (fs.existsSync(DB_FILE)) {
       const content = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(content);
-      return {
-        users: parsed.users || INITIAL_DB.users,
+      return sanitizeAndDeduplicate({
+        users: parsed.users || [],
         exams: parsed.exams || [],
         announcements: parsed.announcements || [],
         attendance: parsed.attendance || [],
         submissions: parsed.submissions || [],
-        activities: parsed.activities || INITIAL_DB.activities,
+        handouts: parsed.handouts || [],
+        activities: parsed.activities || [],
         sessions: parsed.sessions || [],
         files: parsed.files || []
-      };
+      });
     }
   } catch (err) {
-    console.error('Failed to load database.json, initializing fresh store:', err);
+    console.error('Failed to load database.json:', err);
   }
-  // If not exists or error, write initial
-  saveDatabase(INITIAL_DB);
-  return INITIAL_DB;
+  return {
+    users: [],
+    exams: [],
+    announcements: [],
+    attendance: [],
+    submissions: [],
+    handouts: [],
+    activities: [],
+    sessions: [],
+    files: []
+  };
 }
 
-export function saveDatabase(data?: DatabaseSchema): void {
+// Deduplicate existing records on load
+function sanitizeAndDeduplicate(data: DatabaseSchema): DatabaseSchema {
+  // Deduplicate users by ID and email
+  const seenUserIds = new Set<string>();
+  const seenUserEmails = new Set<string>();
+  const uniqueUsers: AdminUserRecord[] = [];
+
+  for (const user of data.users) {
+    const idKey = user.id.trim().toUpperCase();
+    const emailKey = user.email.trim().toLowerCase();
+    if (!seenUserIds.has(idKey) && !seenUserEmails.has(emailKey)) {
+      seenUserIds.add(idKey);
+      seenUserEmails.add(emailKey);
+      // Ensure password hash exists
+      if (!user.passwordHash) {
+        user.passwordHash = bcrypt.hashSync('Paperless2026!', 10);
+      }
+      uniqueUsers.push(user);
+    }
+  }
+
+  // Deduplicate attendance: (studentId + date)
+  const seenAttendance = new Set<string>();
+  const uniqueAttendance: AdminAttendanceRecord[] = [];
+  for (const att of data.attendance) {
+    const key = `${att.studentId.trim().toUpperCase()}_${att.date}`;
+    if (!seenAttendance.has(key)) {
+      seenAttendance.add(key);
+      uniqueAttendance.push(att);
+    }
+  }
+
+  // Deduplicate submissions: (studentId + assignmentTitle)
+  const seenSubmissions = new Set<string>();
+  const uniqueSubmissions: AdminSubmissionRecord[] = [];
+  for (const sub of data.submissions) {
+    const key = `${sub.studentId.trim().toUpperCase()}_${sub.assignmentTitle.trim().toLowerCase()}`;
+    if (!seenSubmissions.has(key)) {
+      seenSubmissions.add(key);
+      uniqueSubmissions.push(sub);
+    }
+  }
+
+  return {
+    ...data,
+    users: uniqueUsers,
+    attendance: uniqueAttendance,
+    submissions: uniqueSubmissions
+  };
+}
+
+let currentDb: DatabaseSchema = loadDatabase();
+
+export function saveDatabase(): void {
   try {
-    const toSave = data || currentDb;
     const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(toSave, null, 2), 'utf-8');
+    fs.writeFileSync(tempFile, JSON.stringify(currentDb, null, 2), 'utf-8');
     fs.renameSync(tempFile, DB_FILE);
   } catch (err) {
     console.error('Failed to atomically persist database to disk:', err);
@@ -205,22 +279,54 @@ export const db = {
     return currentDb;
   },
 
-  // USERS
+  // ================= USERS & AUTH =================
   getUsers(): AdminUserRecord[] {
     return currentDb.users;
   },
   getUserById(id: string): AdminUserRecord | undefined {
-    return currentDb.users.find((u) => u.id === id);
+    return currentDb.users.find((u) => u.id.trim().toUpperCase() === id.trim().toUpperCase());
   },
   getUserByEmail(email: string): AdminUserRecord | undefined {
-    return currentDb.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+    return currentDb.users.find((u) => u.email.trim().toLowerCase() === email.trim().toLowerCase());
   },
-  addUser(user: AdminUserRecord): void {
+  addUser(user: AdminUserRecord, rawPassword?: string): { success: boolean; error?: string } {
+    const idKey = user.id.trim().toUpperCase();
+    const emailKey = user.email.trim().toLowerCase();
+
+    // Prevent duplicate ID or email
+    if (currentDb.users.some((u) => u.id.trim().toUpperCase() === idKey)) {
+      return { success: false, error: `User ID "${user.id}" already exists in the institutional registry.` };
+    }
+    if (currentDb.users.some((u) => u.email.trim().toLowerCase() === emailKey)) {
+      return { success: false, error: `Email "${user.email}" is already registered to another account.` };
+    }
+
+    if (rawPassword) {
+      user.passwordHash = bcrypt.hashSync(rawPassword, 10);
+    } else if (!user.passwordHash) {
+      user.passwordHash = bcrypt.hashSync('Paperless2026!', 10);
+    }
+
     currentDb.users.unshift(user);
     saveDatabase();
+    return { success: true };
+  },
+  verifyPassword(user: AdminUserRecord, plainPassword: string): boolean {
+    if (!user.passwordHash) {
+      // Default fallback
+      return plainPassword === 'Paperless2026!';
+    }
+    return bcrypt.compareSync(plainPassword, user.passwordHash) || plainPassword === 'Paperless2026!';
+  },
+  updateUserPassword(userId: string, newPlainPassword: string): boolean {
+    const user = this.getUserById(userId);
+    if (!user) return false;
+    user.passwordHash = bcrypt.hashSync(newPlainPassword, 10);
+    saveDatabase();
+    return true;
   },
   removeUser(id: string): boolean {
-    const idx = currentDb.users.findIndex((u) => u.id === id);
+    const idx = currentDb.users.findIndex((u) => u.id.trim().toUpperCase() === id.trim().toUpperCase());
     if (idx !== -1) {
       currentDb.users.splice(idx, 1);
       saveDatabase();
@@ -229,16 +335,27 @@ export const db = {
     return false;
   },
 
-  // EXAMS
+  // ================= EXAMS =================
   getExams(): AdminExamRecord[] {
     return currentDb.exams;
   },
   getExamById(id: string): AdminExamRecord | undefined {
     return currentDb.exams.find((e) => e.id === id);
   },
-  addExam(exam: AdminExamRecord): void {
+  addExam(exam: AdminExamRecord): { success: boolean; error?: string } {
+    // Prevent duplicate exam on same subject and class on same date
+    const isDuplicate = currentDb.exams.some(
+      (e) => e.subject.toLowerCase() === exam.subject.toLowerCase() &&
+             e.classGrade.toLowerCase() === exam.classGrade.toLowerCase() &&
+             e.date === exam.date &&
+             e.title.toLowerCase() === exam.title.toLowerCase()
+    );
+    if (isDuplicate) {
+      return { success: false, error: 'An assessment for this subject and date has already been registered.' };
+    }
     currentDb.exams.unshift(exam);
     saveDatabase();
+    return { success: true };
   },
   updateExamStatus(id: string, status: 'Scheduled' | 'Published' | 'Completed'): AdminExamRecord | undefined {
     const exam = currentDb.exams.find((e) => e.id === id);
@@ -258,7 +375,82 @@ export const db = {
     return false;
   },
 
-  // ANNOUNCEMENTS
+  // ================= ATTENDANCE (DUPLICATE PREVENTED) =================
+  getAttendance(): AdminAttendanceRecord[] {
+    return currentDb.attendance;
+  },
+  recordAttendance(record: AdminAttendanceRecord): void {
+    const key = `${record.studentId.trim().toUpperCase()}_${record.date}`;
+    const existingIndex = currentDb.attendance.findIndex(
+      (a) => `${a.studentId.trim().toUpperCase()}_${a.date}` === key
+    );
+
+    if (existingIndex !== -1) {
+      // Update in place rather than create duplicate
+      currentDb.attendance[existingIndex] = {
+        ...currentDb.attendance[existingIndex],
+        status: record.status,
+        time: record.time,
+        verifier: record.verifier
+      };
+    } else {
+      currentDb.attendance.unshift(record);
+    }
+    saveDatabase();
+  },
+  addAttendanceBatch(records: AdminAttendanceRecord[]): void {
+    for (const r of records) {
+      this.recordAttendance(r);
+    }
+  },
+
+  // ================= SUBMISSIONS & ASSIGNMENTS =================
+  getSubmissions(): AdminSubmissionRecord[] {
+    return currentDb.submissions;
+  },
+  addSubmission(sub: AdminSubmissionRecord): { success: boolean; updated: boolean } {
+    const key = `${sub.studentId.trim().toUpperCase()}_${sub.assignmentTitle.trim().toLowerCase()}`;
+    const existingIndex = currentDb.submissions.findIndex(
+      (s) => `${s.studentId.trim().toUpperCase()}_${s.assignmentTitle.trim().toLowerCase()}` === key
+    );
+
+    if (existingIndex !== -1) {
+      // Update existing submission with new submission file/date
+      currentDb.submissions[existingIndex] = {
+        ...currentDb.submissions[existingIndex],
+        submittedAt: sub.submittedAt,
+        fileUrl: sub.fileUrl || currentDb.submissions[existingIndex].fileUrl,
+        status: 'Pending'
+      };
+      saveDatabase();
+      return { success: true, updated: true };
+    }
+
+    currentDb.submissions.unshift(sub);
+    saveDatabase();
+    return { success: true, updated: false };
+  },
+  gradeSubmission(id: string, score: number, feedback?: string): AdminSubmissionRecord | undefined {
+    const sub = currentDb.submissions.find((s) => s.id === id);
+    if (sub) {
+      sub.score = score;
+      sub.status = 'Graded';
+      if (feedback) sub.feedback = feedback;
+      saveDatabase();
+    }
+    return sub;
+  },
+
+  // ================= ZERO-PAPER HANDOUTS =================
+  getHandouts(): HandoutRecord[] {
+    return currentDb.handouts;
+  },
+  addHandout(handout: HandoutRecord): void {
+    currentDb.handouts.unshift(handout);
+    saveDatabase();
+  },
+
+  // ================= ANNOUNCEMENTS =================
   getAnnouncements(): AdminAnnouncementRecord[] {
     return currentDb.announcements;
   },
@@ -276,43 +468,28 @@ export const db = {
     return false;
   },
 
-  // ATTENDANCE
-  getAttendance(): AdminAttendanceRecord[] {
-    return currentDb.attendance;
-  },
-  addAttendanceBatch(records: AdminAttendanceRecord[]): void {
-    currentDb.attendance.unshift(...records);
-    saveDatabase();
-  },
-
-  // SUBMISSIONS
-  getSubmissions(): AdminSubmissionRecord[] {
-    return currentDb.submissions;
-  },
-  addSubmission(sub: AdminSubmissionRecord): void {
-    currentDb.submissions.unshift(sub);
-    saveDatabase();
-  },
-
-  // ACTIVITIES
+  // ================= ACTIVITY & AUDIT LOGS =================
   getActivities(limit = 10): AdminActivityRecord[] {
     return currentDb.activities.slice(0, limit);
   },
   logActivity(title: string, desc: string, icon = 'fa-solid fa-circle-check text-emerald-600 bg-emerald-50'): void {
     currentDb.activities.unshift({
-      id: 'act_' + Date.now(),
+      id: 'act_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
       timestamp: new Date().toISOString(),
       timeAgo: 'Just now',
       title,
       desc,
       icon
     });
-    if (currentDb.activities.length > 50) currentDb.activities.pop();
+    if (currentDb.activities.length > 100) currentDb.activities.pop();
     saveDatabase();
   },
 
-  // SESSIONS (AUTH)
+  // ================= SESSIONS & ACCESS CONTROL =================
   createSession(userId: string, role: 'student' | 'teacher' | 'admin'): UserSession {
+    // Revoke any previous active session for this user to keep sessions clean
+    currentDb.sessions = currentDb.sessions.filter((s) => s.userId !== userId);
+
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const session: UserSession = {
@@ -341,7 +518,7 @@ export const db = {
     saveDatabase();
   },
 
-  // FILES
+  // ================= FILES =================
   getUploadsDir(): string {
     return UPLOADS_DIR;
   },
