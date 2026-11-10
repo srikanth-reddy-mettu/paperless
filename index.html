@@ -2980,6 +2980,7 @@
                                             <th class="py-3 px-3">Class</th>
                                             <th class="py-3 px-3">Date & Time</th>
                                             <th class="py-3 px-3">Duration</th>
+                                            <th class="py-3 px-3">Question Paper</th>
                                             <th class="py-3 px-3">Status</th>
                                             <th class="py-3 px-4 text-right">Action</th>
                                         </tr>
@@ -3004,6 +3005,7 @@
                                             <th class="py-3 px-3">Class</th>
                                             <th class="py-3 px-3">Date & Time</th>
                                             <th class="py-3 px-3">Duration</th>
+                                            <th class="py-3 px-3">Question Paper</th>
                                             <th class="py-3 px-3">Status</th>
                                             <th class="py-3 px-4 text-right">Action</th>
                                         </tr>
@@ -3143,11 +3145,31 @@
                                     </div>
                                 </div>
 
+                                <!-- Group 4: Question Paper Document (PDF) -->
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">4. Question Paper Document (PDF)</div>
+                                    <div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:bg-slate-50 transition-colors">
+                                        <div class="flex items-start gap-3">
+                                            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                                                <i class="fa-solid fa-file-pdf"></i>
+                                            </div>
+                                            <div class="space-y-1 grow">
+                                                <label class="block text-xs font-semibold text-slate-700">Attach Question Paper PDF</label>
+                                                <p class="text-[11px] text-slate-500">Upload the examination question paper. Enrolled students will be able to view and download this PDF directly from their digital exam portal.</p>
+                                                <div class="pt-2 flex flex-wrap items-center gap-3">
+                                                    <input type="file" id="newExamPdfFile" accept="application/pdf,.pdf" class="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+                                                    <span id="newExamPdfStatus" class="text-[11px] text-slate-400">PDF documents only</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
                                     <button type="button" onclick="switchExamTab('scheduled')" class="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-xs font-semibold cursor-pointer">
                                         Cancel
                                     </button>
-                                    <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer">
+                                    <button type="submit" id="saveExamSubmitBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer">
                                         Save & Schedule Exam
                                     </button>
                                 </div>
@@ -3486,6 +3508,94 @@
                 <button type="button" id="confirmModalActionBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer">
                     Confirm
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Attach Question Paper PDF Modal -->
+    <div id="adminAttachPdfModal" class="hidden fixed inset-0 z-60 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Attach Question Paper PDF</h3>
+                        <p id="attachPdfModalExamTitle" class="text-xs text-slate-500 mt-0.5">Select a question paper for this examination.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAttachPdfModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Current Question Paper</label>
+                    <div id="attachPdfModalCurrentFile" class="text-xs">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-700">Select New PDF Document</label>
+                    <div class="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-50/80 transition-colors">
+                        <input type="file" id="attachPdfFileInput" accept="application/pdf,.pdf" class="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100 cursor-pointer w-full">
+                        <p class="text-[11px] text-slate-400 mt-2">Only official PDF files accepted. Students will see this question paper immediately.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button type="button" onclick="closeAttachPdfModal()" class="px-4 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="attachPdfSaveBtn" onclick="handleSaveExamPdf()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Upload & Attach</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Universal Question Paper PDF Viewer Modal -->
+    <div id="examPdfViewerModal" class="hidden fixed inset-0 z-70 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 md:p-6">
+        <div class="bg-slate-900 border border-white/15 rounded-3xl w-full max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="px-5 py-3.5 bg-slate-950/80 border-b border-white/10 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </div>
+                    <div>
+                        <h3 id="examPdfModalTitle" class="text-sm font-bold text-white">Examination Question Paper</h3>
+                        <p class="text-[11px] text-slate-400">Official Encrypted Digital Question Document · EcoEd Paperless Campus</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="examPdfModalDownload" href="#" download="Question_Paper.pdf" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-download text-xs"></i>
+                        <span>Download</span>
+                    </a>
+                    <button type="button" onclick="closeExamPdfViewerModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Close Preview">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PDF Container / iFrame -->
+            <div class="grow relative bg-slate-950 flex flex-col">
+                <iframe id="examPdfIframe" src="about:blank" class="w-full h-full border-0 rounded-b-3xl" title="Question Paper Preview"></iframe>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-5 py-2.5 bg-slate-950 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+                <span class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-leaf text-emerald-400"></i>
+                    <span>100% Paperless Examination Delivery</span>
+                </span>
+                <span>Press Esc or Close button to return</span>
             </div>
         </div>
     </div>
@@ -6565,7 +6675,7 @@
                         const isPublished = ex.status === 'Published';
                         return `
                             <div class="p-5 rounded-3xl bg-slate-900/90 border border-white/10 hover:border-cyan-500/30 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div class="space-y-1">
+                                <div class="space-y-2 grow">
                                     <div class="flex items-center gap-2">
                                         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isPublished ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'}">
                                             ${ex.status}
@@ -6578,9 +6688,29 @@
                                         <span><i class="fa-regular fa-clock mr-1 text-cyan-400"></i>${ex.duration} mins</span>
                                         <span><i class="fa-solid fa-award mr-1 text-cyan-400"></i>${ex.totalMarks} Marks</span>
                                     </div>
+                                    ${ex.pdfUrl ? `
+                                        <div class="pt-2 flex flex-wrap items-center gap-2">
+                                            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold">
+                                                <i class="fa-solid fa-file-pdf text-rose-400"></i>
+                                                <span class="max-w-[200px] truncate">${escapeHtml(ex.pdfName || 'Question Paper.pdf')}</span>
+                                            </div>
+                                            <button type="button" onclick="viewExamQuestionPaper('${ex.pdfUrl}', '${escapeHtml(ex.title)}')" class="px-3.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer">
+                                                <i class="fa-solid fa-eye text-xs"></i>
+                                                <span>View Question Paper</span>
+                                            </button>
+                                            <a href="${ex.pdfUrl}" download="${escapeHtml(ex.pdfName || (ex.title + '_Question_Paper.pdf'))}" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 border border-white/20 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer">
+                                                <i class="fa-solid fa-download text-xs"></i>
+                                                <span>Download PDF</span>
+                                            </a>
+                                        </div>
+                                    ` : `
+                                        <div class="pt-1 text-[11px] text-slate-400 italic">
+                                            <i class="fa-solid fa-circle-info mr-1 text-cyan-400/70"></i>Question paper PDF will be released when examiner distributes the paper.
+                                        </div>
+                                    `}
                                 </div>
 
-                                <div>
+                                <div class="shrink-0 flex items-center gap-2">
                                     ${isPublished ? `
                                         <button type="button" onclick="openStudentExamSession('${ex.id}', '${escapeHtml(ex.title)}')" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold text-xs shadow-lg transition-all cursor-pointer flex items-center gap-2">
                                             <i class="fa-solid fa-pen-nib"></i>
@@ -6605,6 +6735,33 @@
 
         function openStudentExamSession(examId, examTitle) {
             showToast(`Paperless digital assessment "${examTitle}" opened in secure encrypted session.`);
+        }
+
+        function viewExamQuestionPaper(pdfUrl, examTitle) {
+            const modal = document.getElementById('examPdfViewerModal');
+            const iframe = document.getElementById('examPdfIframe');
+            const titleEl = document.getElementById('examPdfModalTitle');
+            const downloadLink = document.getElementById('examPdfModalDownload');
+            if (titleEl) titleEl.innerText = examTitle + ' - Question Paper';
+            if (downloadLink) {
+                downloadLink.href = pdfUrl;
+                downloadLink.setAttribute('download', (examTitle.replace(/\s+/g, '_') + '_Question_Paper.pdf'));
+            }
+            if (iframe) iframe.src = pdfUrl;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeExamPdfViewerModal() {
+            const modal = document.getElementById('examPdfViewerModal');
+            const iframe = document.getElementById('examPdfIframe');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            if (iframe) iframe.src = 'about:blank';
         }
 
         // 2. Student Submissions & Assignments
@@ -7374,7 +7531,7 @@
 
             const scheduled = adminExamsList.filter(e => e.status === 'Scheduled');
             if (scheduled.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400 text-xs">No examinations created yet.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-400 text-xs">No examinations created yet.</td></tr>';
                 return;
             }
 
@@ -7385,14 +7542,31 @@
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(ex.classGrade)}</span></td>
                     <td class="py-3 px-3 font-mono text-slate-600">${ex.date} · ${ex.time}</td>
                     <td class="py-3 px-3 text-slate-500 font-mono">${ex.duration} mins</td>
+                    <td class="py-3 px-3">
+                        ${ex.pdfUrl ? `
+                            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-medium">
+                                <i class="fa-solid fa-file-pdf text-rose-500"></i>
+                                <span class="max-w-[110px] truncate" title="${escapeHtml(ex.pdfName || 'Question Paper')}">${escapeHtml(ex.pdfName || 'Question Paper')}</span>
+                                <button type="button" onclick="viewExamQuestionPaper('${ex.pdfUrl}', '${escapeHtml(ex.title)}')" class="hover:text-rose-900 cursor-pointer ml-1" title="Preview PDF"><i class="fa-solid fa-eye text-[10px]"></i></button>
+                            </div>
+                        ` : `
+                            <button type="button" onclick="openAttachPdfModal('${ex.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-dashed border-slate-300 text-slate-500 hover:text-emerald-700 hover:border-emerald-300 text-[11px] font-medium transition-colors cursor-pointer">
+                                <i class="fa-solid fa-upload text-[10px]"></i>
+                                <span>Attach PDF</span>
+                            </button>
+                        `}
+                    </td>
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Scheduled</span></td>
                     <td class="py-3 px-4 text-right">
-                        <div class="flex items-center justify-end gap-2">
-                            <button type="button" onclick="promptPublishExam('${ex.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer">
-                                <i class="fa-solid fa-tower-broadcast text-[10px]"></i>
-                                <span>Publish Exam</span>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="openAttachPdfModal('${ex.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Attach or Edit Question Paper PDF">
+                                <i class="fa-solid fa-file-arrow-up text-xs"></i>
                             </button>
-                            <button type="button" onclick="promptDeleteExam('${ex.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Delete Schedule">
+                            <button type="button" onclick="promptPublishExam('${ex.id}')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer">
+                                <i class="fa-solid fa-tower-broadcast text-[10px]"></i>
+                                <span>Publish</span>
+                            </button>
+                            <button type="button" onclick="promptDeleteExam('${ex.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Delete Examination">
                                 <i class="fa-solid fa-trash text-xs"></i>
                             </button>
                         </div>
@@ -7407,7 +7581,7 @@
 
             const published = adminExamsList.filter(e => e.status === 'Published');
             if (published.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400 text-xs">No examinations published yet.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-400 text-xs">No examinations published yet.</td></tr>';
                 return;
             }
 
@@ -7418,11 +7592,33 @@
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(ex.classGrade)}</span></td>
                     <td class="py-3 px-3 font-mono text-slate-600">${ex.date} · ${ex.time}</td>
                     <td class="py-3 px-3 text-slate-500 font-mono">${ex.duration} mins</td>
+                    <td class="py-3 px-3">
+                        ${ex.pdfUrl ? `
+                            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-medium">
+                                <i class="fa-solid fa-file-pdf text-rose-500"></i>
+                                <span class="max-w-[110px] truncate" title="${escapeHtml(ex.pdfName || 'Question Paper')}">${escapeHtml(ex.pdfName || 'Question Paper')}</span>
+                                <button type="button" onclick="viewExamQuestionPaper('${ex.pdfUrl}', '${escapeHtml(ex.title)}')" class="hover:text-rose-900 cursor-pointer ml-1" title="Preview PDF"><i class="fa-solid fa-eye text-[10px]"></i></button>
+                            </div>
+                        ` : `
+                            <button type="button" onclick="openAttachPdfModal('${ex.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-dashed border-slate-300 text-slate-500 hover:text-emerald-700 hover:border-emerald-300 text-[11px] font-medium transition-colors cursor-pointer">
+                                <i class="fa-solid fa-upload text-[10px]"></i>
+                                <span>Attach PDF</span>
+                            </button>
+                        `}
+                    </td>
                     <td class="py-3 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Published / Active</span></td>
                     <td class="py-3 px-4 text-right">
-                        <button type="button" onclick="closeExamAction('${ex.id}')" class="px-2.5 py-1.5 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
-                            Close & Conclude
-                        </button>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="openAttachPdfModal('${ex.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Attach or Edit Question Paper PDF">
+                                <i class="fa-solid fa-file-arrow-up text-xs"></i>
+                            </button>
+                            <button type="button" onclick="closeExamAction('${ex.id}')" class="px-2.5 py-1.5 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+                                Close
+                            </button>
+                            <button type="button" onclick="promptDeleteExam('${ex.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer" title="Delete Exam from Admin and Student">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `).join('');
@@ -7497,6 +7693,9 @@
                             await loadAdminExams();
                             loadAdminDashboardData();
                             switchExamTab('published');
+                            if (typeof loadStudentExams === 'function') {
+                                loadStudentExams();
+                            }
                             showToast(`Examination "${ex.title}" is now published!`);
                         }
                     } catch (err) {
@@ -7514,7 +7713,7 @@
 
             openAdminConfirmModal(
                 `Delete Examination: ${ex.title}`,
-                `Are you sure you want to permanently delete the scheduled examination "${ex.title}"?`,
+                `Are you sure you want to permanently delete "${ex.title}"? This will delete the examination and remove the question paper for all students and admin.`,
                 'Delete Exam',
                 async () => {
                     try {
@@ -7525,8 +7724,13 @@
                         if (res.ok) {
                             await loadAdminExams();
                             loadAdminDashboardData();
-                            switchExamTab('scheduled');
-                            showToast(`Examination "${ex.title}" deleted.`);
+                            if (typeof loadStudentExams === 'function') {
+                                loadStudentExams();
+                            }
+                            showToast(`Examination "${ex.title}" deleted from admin and student.`);
+                        } else {
+                            const err = await res.json();
+                            showToast(err.error || 'Failed to delete exam.');
                         }
                     } catch (err) {
                         console.error(err);
@@ -7555,6 +7759,9 @@
                             await loadAdminExams();
                             loadAdminDashboardData();
                             switchExamTab('completed');
+                            if (typeof loadStudentExams === 'function') {
+                                loadStudentExams();
+                            }
                             showToast(`Examination "${ex.title}" marked as Completed.`);
                         }
                     } catch (err) {
@@ -7564,6 +7771,133 @@
                 },
                 false
             );
+        }
+
+        // Admin Attach PDF modal logic
+        let currentExamForPdf = null;
+        function openAttachPdfModal(examId) {
+            const ex = adminExamsList.find(e => e.id === examId);
+            if (!ex) return;
+            currentExamForPdf = ex;
+            const modal = document.getElementById('adminAttachPdfModal');
+            const titleEl = document.getElementById('attachPdfModalExamTitle');
+            const currentInfoEl = document.getElementById('attachPdfModalCurrentFile');
+            const inputEl = document.getElementById('attachPdfFileInput');
+            if (inputEl) inputEl.value = '';
+            if (titleEl) titleEl.innerText = `${ex.title} (${ex.classGrade})`;
+            if (currentInfoEl) {
+                if (ex.pdfUrl) {
+                    currentInfoEl.innerHTML = `
+                        <div class="flex items-center justify-between p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs">
+                            <span class="flex items-center gap-2 text-rose-700 font-semibold truncate">
+                                <i class="fa-solid fa-file-pdf"></i>
+                                <span class="truncate">${escapeHtml(ex.pdfName || 'Question Paper.pdf')}</span>
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="viewExamQuestionPaper('${ex.pdfUrl}', '${escapeHtml(ex.title)}')" class="text-xs text-rose-600 hover:text-rose-800 underline cursor-pointer">Preview</button>
+                                <button type="button" onclick="handleRemoveExamPdf('${ex.id}')" class="text-rose-600 hover:text-rose-800 text-xs font-semibold cursor-pointer">Remove</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    currentInfoEl.innerHTML = '<span class="text-xs text-slate-400 italic">No question paper PDF currently attached.</span>';
+                }
+            }
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeAttachPdfModal() {
+            const modal = document.getElementById('adminAttachPdfModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            currentExamForPdf = null;
+        }
+
+        async function handleSaveExamPdf() {
+            if (!currentExamForPdf) return;
+            const inputEl = document.getElementById('attachPdfFileInput');
+            if (!inputEl || !inputEl.files || !inputEl.files[0]) {
+                showToast('Please select a PDF file to attach.');
+                return;
+            }
+            const file = inputEl.files[0];
+            const saveBtn = document.getElementById('attachPdfSaveBtn');
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerText = 'Uploading...';
+            }
+            try {
+                const base64Data = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+                const uploadRes = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify({
+                        fileData: base64Data,
+                        fileName: file.name,
+                        mimeType: 'application/pdf'
+                    })
+                });
+                if (!uploadRes.ok) throw new Error('Upload failed');
+                const uploadData = await uploadRes.json();
+                
+                const patchRes = await fetch(`/api/admin/exams/${encodeURIComponent(currentExamForPdf.id)}/pdf`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify({
+                        pdfUrl: uploadData.url,
+                        pdfName: file.name
+                    })
+                });
+                if (patchRes.ok) {
+                    await loadAdminExams();
+                    if (typeof loadStudentExams === 'function') {
+                        loadStudentExams();
+                    }
+                    closeAttachPdfModal();
+                    showToast(`Question paper attached to "${currentExamForPdf.title}".`);
+                } else {
+                    showToast('Failed to attach PDF to exam.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Error uploading question paper.');
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Upload & Attach</span>';
+                }
+            }
+        }
+
+        async function handleRemoveExamPdf(examId) {
+            try {
+                const patchRes = await fetch(`/api/admin/exams/${encodeURIComponent(examId)}/pdf`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify({ pdfUrl: null, pdfName: null })
+                });
+                if (patchRes.ok) {
+                    await loadAdminExams();
+                    if (typeof loadStudentExams === 'function') {
+                        loadStudentExams();
+                    }
+                    closeAttachPdfModal();
+                    showToast('Question paper PDF removed from examination.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to remove PDF.');
+            }
         }
 
         async function handleAdminCreateExam(e) {
@@ -7577,12 +7911,52 @@
             const totalMarks = Number(document.getElementById('newExamTotalMarks').value) || 100;
             const passingMarks = Number(document.getElementById('newExamPassMarks').value) || 40;
 
+            const submitBtn = document.getElementById('saveExamSubmitBtn');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerText = 'Creating & Uploading...';
+            }
+
+            let pdfUrl = undefined;
+            let pdfName = undefined;
+            const pdfInput = document.getElementById('newExamPdfFile');
+            if (pdfInput && pdfInput.files && pdfInput.files[0]) {
+                const file = pdfInput.files[0];
+                pdfName = file.name;
+                try {
+                    const base64Data = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                    const uploadRes = await fetch('/api/upload', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                        body: JSON.stringify({
+                            fileData: base64Data,
+                            fileName: file.name,
+                            mimeType: 'application/pdf'
+                        })
+                    });
+                    if (uploadRes.ok) {
+                        const uploadData = await uploadRes.json();
+                        pdfUrl = uploadData.url;
+                    } else {
+                        showToast('Failed to upload PDF. Proceeding without PDF attachment.');
+                    }
+                } catch (upErr) {
+                    console.error('PDF upload error:', upErr);
+                    showToast('PDF upload failed.');
+                }
+            }
+
             try {
                 const res = await fetch('/api/admin/exams', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
                     body: JSON.stringify({
-                        title, subject, classGrade, date, time, duration, totalMarks, passingMarks
+                        title, subject, classGrade, date, time, duration, totalMarks, passingMarks, pdfUrl, pdfName
                     })
                 });
 
@@ -7595,11 +7969,19 @@
                 document.getElementById('createExamForm').reset();
                 await loadAdminExams();
                 loadAdminDashboardData();
+                if (typeof loadStudentExams === 'function') {
+                    loadStudentExams();
+                }
                 switchExamTab('scheduled');
-                showToast(`Examination "${title}" scheduled successfully!`);
+                showToast(`Examination "${title}" scheduled successfully${pdfUrl ? ' with question paper attached' : ''}!`);
             } catch (err) {
                 console.error(err);
                 showToast('Failed to schedule examination.');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'Save & Schedule Exam';
+                }
             }
         }
 

@@ -685,7 +685,7 @@ app.get('/api/admin/exams', (_req: Request, res: Response) => {
 });
 
 app.post('/api/admin/exams', requireTeacherOrAdmin, (req: Request, res: Response): void => {
-  const { title, subject, classGrade, date, time, duration, totalMarks, passingMarks } = req.body;
+  const { title, subject, classGrade, date, time, duration, totalMarks, passingMarks, pdfUrl, pdfName } = req.body;
   if (!title || !subject || !classGrade || !date) {
     res.status(400).json({ error: 'Title, subject, class, and date are required' });
     return;
@@ -701,6 +701,8 @@ app.post('/api/admin/exams', requireTeacherOrAdmin, (req: Request, res: Response
     status: 'Scheduled',
     totalMarks: Number(totalMarks) || 100,
     passingMarks: Number(passingMarks) || 40,
+    pdfUrl: pdfUrl ? String(pdfUrl) : undefined,
+    pdfName: pdfName ? String(pdfName) : undefined,
     createdAt: new Date().toISOString()
   };
 
@@ -710,8 +712,20 @@ app.post('/api/admin/exams', requireTeacherOrAdmin, (req: Request, res: Response
     return;
   }
 
-  db.logActivity('Exam Created', `New assessment "${newExam.title}" scheduled for ${newExam.classGrade}.`, 'fa-solid fa-file-circle-plus text-emerald-600 bg-emerald-50');
+  db.logActivity('Exam Created', `New assessment "${newExam.title}" scheduled for ${newExam.classGrade}${newExam.pdfUrl ? ' with question paper PDF attached' : ''}.`, 'fa-solid fa-file-circle-plus text-emerald-600 bg-emerald-50');
   res.status(201).json({ exam: newExam, total: db.getExams().length });
+});
+
+app.patch('/api/admin/exams/:id/pdf', requireTeacherOrAdmin, (req: Request, res: Response): void => {
+  const { id } = req.params;
+  const { pdfUrl, pdfName } = req.body;
+  const exam = db.updateExamPdf(id, pdfUrl ? String(pdfUrl) : undefined, pdfName ? String(pdfName) : undefined);
+  if (!exam) {
+    res.status(404).json({ error: 'Exam not found' });
+    return;
+  }
+  db.logActivity('Question Paper Attached', `Question paper PDF shared for assessment "${exam.title}".`, 'fa-solid fa-file-pdf text-rose-600 bg-rose-50');
+  res.json({ success: true, exam });
 });
 
 app.post('/api/admin/exams/:id/publish', requireTeacherOrAdmin, (req: Request, res: Response): void => {

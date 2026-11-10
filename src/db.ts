@@ -31,6 +31,8 @@ export interface AdminExamRecord {
   status: 'Scheduled' | 'Published' | 'Completed';
   totalMarks: number;
   passingMarks: number;
+  pdfUrl?: string;
+  pdfName?: string;
   createdAt: string;
 }
 
@@ -577,6 +579,18 @@ export const db = {
       saveDatabase();
     }
     return exam;
+  },
+  updateExamPdf(id: string, pdfUrl?: string, pdfName?: string): AdminExamRecord | undefined {
+    const exam = currentDb.exams.find((e) => e.id === id);
+    if (exam) {
+      exam.pdfUrl = pdfUrl;
+      exam.pdfName = pdfName;
+      saveDatabase();
+    }
+    return exam;
+  },
+  saveDatabase(): void {
+    saveDatabase();
   },
   removeExam(id: string): boolean {
     const idx = currentDb.exams.findIndex((e) => e.id === id);

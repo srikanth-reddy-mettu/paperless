@@ -8,7 +8,7 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "srikanth.reddy@ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$rHiyzXIkYT3fo0cnmQRVa.SizxcHina3K1Fw/hhtcoTwbDcU2nW4a",
+      "passwordHash": "$2b$10$nyQsXTG1XywV3m/NBWl2nOD1hXFTV3k.QkeGb0b71kXqp7FlIjKVC",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -20,7 +20,7 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "emma.carter@student.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$qcmN7FH4uFItI8VnQX8oiuduc4DmDPkvQKT9gU6ODUT0iPzD9qH8e",
+      "passwordHash": "$2b$10$ZrCHXskGZx1rY2KtckxdSurZdinylg4zmpq7MUplfMIPhNFaoYi16",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -32,7 +32,7 @@
       "dept": "Grade 11-A (Physics & Math)",
       "email": "liam.johnson@student.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$RLlX3d1VvWV5UAXh9R6KuucpyC36oHwqOXPd7Ek7pj75hHiu9I85.",
+      "passwordHash": "$2b$10$X9fMjcsWTzjJg8NBfD7tneuUYMiqLYvxMUix5bAj9tA7XLRes2zYW",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -44,7 +44,7 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "olivia.smith@student.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$OWBYcHQrjWkMjiuZKnesvu4aSY8XwKk5i6mPwgNJortCuRZCQCdVO",
+      "passwordHash": "$2b$10$nQ/xQFnLL7Zd8ZV3ET2giuCPI743R2vpJJX2YdK8rjaa9heUxDdWG",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -56,7 +56,7 @@
       "dept": "Department of Earth & Ecological Sciences",
       "email": "dr.vance@faculty.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$2K.ipsEyMIGav21fKZ7OBO1M8Xbrd01o6b4LkqKqq9PF2JX4Jquv2",
+      "passwordHash": "$2b$10$kJ7pgEvBs3jtixoY4wWFQezYpzW8PXaw9R/PjyuWECEIcJj9rPmIO",
       "status": "Active",
       "joined": "Aug 2024"
     },
@@ -68,7 +68,7 @@
       "dept": "Office of the Registrar & Academic Operations",
       "email": "admin.root@ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$BJO/rThg7tbqu3PDfEvD3OHQxgdhpq2tHldOnqQTFooQiztHWEV8y",
+      "passwordHash": "$2b$10$Tuqg5GlbseHwc5WGeD76s.OzJd/qSQs58SQ9Jv5leg1rm8oJI3Hpe",
       "status": "Active",
       "joined": "Jan 2024"
     },
@@ -80,7 +80,7 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "mettu9752@gmail.com",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$gw4j1X0mas1C4NlWnMhEvebniQ7T6O8apFenu3UpPPaH9p.g84P2G",
+      "passwordHash": "$2b$10$yrtN8NOKwJko3BoWROuzyuHWjvt3/5QQOn5gA78t4.vYALInjccie",
       "status": "Active",
       "joined": "Sep 2025"
     }
@@ -97,6 +97,8 @@
       "status": "Published",
       "totalMarks": 100,
       "passingMarks": 40,
+      "pdfUrl": "/api/files/Physics_Question_Paper_2026.pdf",
+      "pdfName": "Physics_Question_Paper_2026.pdf",
       "createdAt": "2026-11-08T07:24:00.681Z"
     },
     {
@@ -110,7 +112,9 @@
       "status": "Scheduled",
       "totalMarks": 100,
       "passingMarks": 40,
-      "createdAt": "2026-11-08T08:00:00.000Z"
+      "createdAt": "2026-11-08T08:00:00.000Z",
+      "pdfUrl": "/api/files/Physics_Question_Paper_2026.pdf",
+      "pdfName": "Calculus_Midterm_Paper.pdf"
     }
   ],
   "announcements": [
@@ -240,6 +244,54 @@
     }
   ],
   "activities": [
+    {
+      "id": "act_1794320221683_ucpd",
+      "timestamp": "2026-11-10T14:17:01.683Z",
+      "timeAgo": "Just now",
+      "title": "Question Paper Attached",
+      "desc": "Question paper PDF shared for assessment \"Calculus & Linear Algebra Midterm\".",
+      "icon": "fa-solid fa-file-pdf text-rose-600 bg-rose-50"
+    },
+    {
+      "id": "act_1794320216746_ce94",
+      "timestamp": "2026-11-10T14:16:56.746Z",
+      "timeAgo": "Just now",
+      "title": "Question Paper Attached",
+      "desc": "Question paper PDF shared for assessment \"Calculus & Linear Algebra Midterm\".",
+      "icon": "fa-solid fa-file-pdf text-rose-600 bg-rose-50"
+    },
+    {
+      "id": "act_1794320207931_oyx6",
+      "timestamp": "2026-11-10T14:16:47.931Z",
+      "timeAgo": "Just now",
+      "title": "Question Paper Attached",
+      "desc": "Question paper PDF shared for assessment \"Calculus & Linear Algebra Midterm\".",
+      "icon": "fa-solid fa-file-pdf text-rose-600 bg-rose-50"
+    },
+    {
+      "id": "act_1794320200019_nuiq",
+      "timestamp": "2026-11-10T14:16:40.019Z",
+      "timeAgo": "Just now",
+      "title": "Exam Deleted",
+      "desc": "Exam \"Bio-Ecology Final Term Assessment\" removed from schedule.",
+      "icon": "fa-solid fa-trash text-rose-600 bg-rose-50"
+    },
+    {
+      "id": "act_1794320191006_lo3d",
+      "timestamp": "2026-11-10T14:16:31.006Z",
+      "timeAgo": "Just now",
+      "title": "Exam Created",
+      "desc": "New assessment \"Bio-Ecology Final Term Assessment\" scheduled for Grade 11-A with question paper PDF attached.",
+      "icon": "fa-solid fa-file-circle-plus text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794320183478_kwhm",
+      "timestamp": "2026-11-10T14:16:23.478Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Elena Rostova (ADM-2026-0008) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
     {
       "id": "act_1794317947038_lew4",
       "timestamp": "2026-11-10T13:39:07.038Z",
@@ -377,18 +429,18 @@
       "expiresAt": "2026-11-16T13:00:59.433Z"
     },
     {
-      "token": "92021701ef11f26eb816c6d5aa98d44c95b4fc42b61e023a2f0ecc401bce7f2f",
-      "userId": "ADM-2026-0008",
-      "role": "admin",
-      "createdAt": "2026-11-10T13:37:23.334Z",
-      "expiresAt": "2026-11-17T13:37:23.334Z"
-    },
-    {
       "token": "7c6ceddb87723d9fb066daf02251c91dac934a9af597d20714ffbe033034f873",
       "userId": "STU-2026-9752",
       "role": "student",
       "createdAt": "2026-11-10T13:38:55.811Z",
       "expiresAt": "2026-11-17T13:38:55.811Z"
+    },
+    {
+      "token": "1628bad31efc826e848a2a9b453010bce3f44b38354dd2b3d73c79655ea28d83",
+      "userId": "ADM-2026-0008",
+      "role": "admin",
+      "createdAt": "2026-11-10T14:16:23.454Z",
+      "expiresAt": "2026-11-17T14:16:23.454Z"
     }
   ],
   "files": []
