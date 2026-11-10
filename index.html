@@ -464,6 +464,29 @@
                     </div>
 
                     <!-- View 2: Student Analytics & Academic Dashboard -->
+                    <!-- View 1B: Class Notes Chapters Grid -->
+                    <div id="classChaptersSection" class="hidden space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-900/80 rounded-2xl border border-white/10">
+                            <div class="flex items-center gap-3">
+                                <button type="button" onclick="showSection('classnotes')" class="text-slate-400 hover:text-white text-sm flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-arrow-left"></i>
+                                    <span>All Subjects</span>
+                                </button>
+                                <span class="text-slate-600">|</span>
+                                <h3 id="chaptersSubjectTitle" class="text-lg font-bold text-white">Subject Chapters</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="newChapterNameInput" placeholder="New chapter name..." class="px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-xs text-white placeholder-slate-400 focus:outline-none" onkeydown="if(event.key==='Enter') addNewSubjectChapter()">
+                                <button type="button" onclick="addNewSubjectChapter()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold border border-emerald-500/30 cursor-pointer">
+                                    <i class="fa-solid fa-plus mr-1"></i>Add Chapter
+                                </button>
+                            </div>
+                        </div>
+                        <div id="classChaptersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                            <!-- Generated Dynamically -->
+                        </div>
+                    </div>
+
                     <div id="dashboardSection" class="hidden space-y-6">
                         
                         <!-- Top Header & Academic Overview Summary -->
@@ -4405,9 +4428,113 @@
         let bookPenSize = 3.5;
         let isBookDrawing = false;
 
+        let activeChapterName = null;
+        const defaultSubjectChapters = [
+            'Chapter 1: Introduction & Basics',
+            'Chapter 2: Core Concepts',
+            'Chapter 3: Applications & Practice',
+            'Chapter 4: Revision & Summary'
+        ];
+        let subjectChaptersMap = JSON.parse(localStorage.getItem('ecoed_subject_chapters_v1') || '{}');
+
+        function openClassNoteSmartNotebook(subject) {
+            activeClassSubject = subject;
+            if (!subjectChaptersMap[subject]) {
+                subjectChaptersMap[subject] = [...defaultSubjectChapters];
+                localStorage.setItem('ecoed_subject_chapters_v1', JSON.stringify(subjectChaptersMap));
+            }
+            document.getElementById('classnotesSection')?.classList.add('hidden');
+            document.getElementById('roughnotesSection')?.classList.add('hidden');
+            document.getElementById('notebookDetailSection')?.classList.add('hidden');
+            document.getElementById('dashboardSection')?.classList.add('hidden');
+            document.getElementById('classChaptersSection')?.classList.remove('hidden');
+
+            document.getElementById('breadcrumbPrefix').innerText = '/';
+            document.getElementById('breadcrumbTitle').innerText = `${subject} Chapters`;
+            document.getElementById('chaptersSubjectTitle').innerText = `${subject} — Chapters`;
+            renderSubjectChapters(subject);
+        }
+
+        function renderSubjectChapters(subject) {
+            const grid = document.getElementById('classChaptersGrid');
+            if (!grid) return;
+            const chapters = subjectChaptersMap[subject] || defaultSubjectChapters;
+            grid.innerHTML = chapters.map((ch, idx) => {
+                const key = `${subject}::${ch}`;
+                const book = classNotebooks[key];
+                const pagesCount = book && Array.isArray(book.pagesData) ? book.pagesData.length : 1;
+                return `
+                    <div onclick="openChapterWritingBook('${escapeHtml(subject)}', '${escapeHtml(ch).replace(/'/g, "\\'")}')" class="bg-white text-slate-900 rounded-3xl p-5 shadow-lg flex flex-col justify-between h-28 hover:scale-[1.02] transition-transform cursor-pointer border border-slate-100">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">Ch ${idx + 1}</span>
+                            <span class="text-[11px] text-slate-400">${pagesCount} ${pagesCount === 1 ? 'page' : 'pages'}</span>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(ch)}</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Tap to open Writing Book</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addNewSubjectChapter() {
+            if (!activeClassSubject) return;
+            const input = document.getElementById('newChapterNameInput');
+            const name = (input?.value || '').trim();
+            if (!name) return;
+            if (!subjectChaptersMap[activeClassSubject]) {
+                subjectChaptersMap[activeClassSubject] = [...defaultSubjectChapters];
+            }
+            subjectChaptersMap[activeClassSubject].push(name);
+            localStorage.setItem('ecoed_subject_chapters_v1', JSON.stringify(subjectChaptersMap));
+            if (input) input.value = '';
+            renderSubjectChapters(activeClassSubject);
+            showToast(`Added "${name}"`);
+        }
+
+        function openChapterWritingBook(subject, chapter) {
+            activeNotebookSource = 'classnotes';
+            activeClassSubject = subject;
+            activeChapterName = chapter;
+            activeNotebookId = null;
+            const key = `${subject}::${chapter}`;
+
+            if (!classNotebooks[key]) {
+                classNotebooks[key] = {
+                    name: `${subject} — ${chapter}`,
+                    pagesData: [null],
+                    lastEdited: 'Just now'
+                };
+                saveActiveBookObject();
+            } else if (!Array.isArray(classNotebooks[key].pagesData)) {
+                classNotebooks[key].pagesData = [classNotebooks[key].sketch || null];
+            }
+            const note = classNotebooks[key];
+            currentBookPageIndex = 0;
+
+            document.getElementById('classChaptersSection')?.classList.add('hidden');
+            document.getElementById('roughnotesSection')?.classList.add('hidden');
+            document.getElementById('classnotesSection')?.classList.add('hidden');
+            document.getElementById('dashboardSection')?.classList.add('hidden');
+            document.getElementById('roughNotesHeaderAction')?.classList.add('hidden');
+            document.getElementById('notebookDetailSection')?.classList.remove('hidden');
+
+            document.getElementById('breadcrumbPrefix').innerText = '/';
+            document.getElementById('breadcrumbTitle').innerText = `${subject} / ${chapter}`;
+            document.getElementById('currentNotebookTitle').innerText = note.name;
+            document.getElementById('notebookBackLabel').innerText = `${subject} Chapters`;
+            document.getElementById('notebookTypeBadge').innerText = 'Class Notes';
+            document.getElementById('notebookSheetSubtitle').innerText = `${subject} (${chapter}) — Digital Writing Book`;
+            document.getElementById('deleteNotebookMenuBtn')?.classList.add('hidden');
+
+            initBookWritingCanvas();
+            renderCurrentBookPage();
+        }
+
         function getActiveBookObject() {
-            if (activeNotebookSource === 'classnotes' && activeClassSubject) {
-                return classNotebooks[activeClassSubject];
+            if (activeNotebookSource === 'classnotes' && activeClassSubject && activeChapterName) {
+                return classNotebooks[`${activeClassSubject}::${activeChapterName}`];
             }
             if (activeNotebookId) {
                 return roughNotebooks.find(n => n.id === activeNotebookId);
@@ -4421,45 +4548,9 @@
             }
         }
 
-        function openClassNoteSmartNotebook(subject) {
-            activeNotebookSource = 'classnotes';
-            activeClassSubject = subject;
-            activeNotebookId = null;
-
-            if (!classNotebooks[subject]) {
-                classNotebooks[subject] = {
-                    name: `${subject} Writing Book`,
-                    pagesData: [null],
-                    lastEdited: 'Just now'
-                };
-                saveActiveBookObject();
-            } else if (!Array.isArray(classNotebooks[subject].pagesData)) {
-                classNotebooks[subject].pagesData = [classNotebooks[subject].sketch || null];
-            }
-            const note = classNotebooks[subject];
-            currentBookPageIndex = 0;
-
-            document.getElementById('roughnotesSection')?.classList.add('hidden');
-            document.getElementById('classnotesSection')?.classList.add('hidden');
-            document.getElementById('dashboardSection')?.classList.add('hidden');
-            document.getElementById('roughNotesHeaderAction')?.classList.add('hidden');
-            document.getElementById('notebookDetailSection')?.classList.remove('hidden');
-
-            document.getElementById('breadcrumbPrefix').innerText = '/';
-            document.getElementById('breadcrumbTitle').innerText = `${subject} Writing Book`;
-            document.getElementById('currentNotebookTitle').innerText = note.name;
-            document.getElementById('notebookBackLabel').innerText = 'All Class Notes';
-            document.getElementById('notebookTypeBadge').innerText = 'Class Notes';
-            document.getElementById('notebookSheetSubtitle').innerText = `${subject} — Digital Writing Book (Use Pen / Mouse / Touch)`;
-            document.getElementById('deleteNotebookMenuBtn')?.classList.add('hidden');
-
-            initBookWritingCanvas();
-            renderCurrentBookPage();
-        }
-
         function goBackFromNotebook() {
-            if (activeNotebookSource === 'classnotes') {
-                showSection('classnotes');
+            if (activeNotebookSource === 'classnotes' && activeClassSubject) {
+                openClassNoteSmartNotebook(activeClassSubject);
             } else {
                 showSection('roughnotes');
             }
