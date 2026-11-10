@@ -116,48 +116,37 @@ function requireTeacherOrAdmin(req: AuthenticatedRequest, res: Response, next: N
 // -------------------------------------------------------------------------
 app.post('/api/auth/login', (req: Request, res: Response): void => {
   const ip = req.ip || 'unknown';
-  if (!checkRateLimit(`login_${ip}`, 20, 60 * 1000)) {
+  if (!checkRateLimit(`login_${ip}`, 30, 60 * 1000)) {
     res.status(429).json({ error: 'Too many authentication attempts. Please wait 1 minute.' });
     return;
   }
 
-  const { email, password, role } = req.body;
-  if (!email) {
-    res.status(400).json({ error: 'Institutional email or ID is required' });
+  const { email, password } = req.body;
+  if (!email || !String(email).trim()) {
+    res.status(400).json({ error: 'Gmail, institutional email, or Student ID is required.' });
+    return;
+  }
+  if (!password || !String(password).trim()) {
+    res.status(400).json({ error: 'Allocated password is required.' });
     return;
   }
 
   const cleanEmail = String(email).trim().toLowerCase();
   let user = db.getUserByEmail(cleanEmail);
   if (!user) {
-    user = db.getUsers().find((u) => u.id.toLowerCase() === cleanEmail);
-  }
-
-  // If user not in database yet but matches known demo role, bootstrap securely with password
-  if (!user && role) {
-    const roleMap: Record<string, { id: string; name: string; dept: string; email: string }> = {
-      student: { id: 'STU-2026-8819', name: 'Srikanth Reddy', dept: 'Grade 11-A (Computer Science)', email: 'srikanth.reddy@ecoclass.edu' },
-      teacher: { id: 'FAC-2026-0412', name: 'Dr. Marcus Vance', dept: 'Department of Earth & Ecological Sciences', email: 'dr.vance@faculty.ecoclass.edu' },
-      admin: { id: 'ADM-2026-0008', name: 'Elena Rostova', dept: 'Office of the Registrar', email: 'admin.root@ecoclass.edu' }
-    };
-    const defaultInfo = roleMap[role];
-    if (defaultInfo && (cleanEmail === defaultInfo.email.toLowerCase() || cleanEmail === defaultInfo.id.toLowerCase())) {
-      user = db.getUserById(defaultInfo.id);
-    }
+    user = db.getUsers().find((u) => u.id.trim().toLowerCase() === cleanEmail);
   }
 
   if (!user) {
-    res.status(401).json({ error: 'No registered institutional account found for the provided identifier.' });
+    res.status(401).json({ error: 'No registered user found for this Gmail / ID in the User Management Excel sheet.' });
     return;
   }
 
-  // Verify password if provided
-  if (password) {
-    const isValidPassword = db.verifyPassword(user, String(password));
-    if (!isValidPassword) {
-      res.status(401).json({ error: 'Invalid password. Please check your credentials.' });
-      return;
-    }
+  // Strict verification of password allocated in admin access
+  const isValidPassword = db.verifyPassword(user, String(password));
+  if (!isValidPassword) {
+    res.status(401).json({ error: 'Invalid password. Password does not match the allocated password in Admin Access.' });
+    return;
   }
 
   const session = db.createSession(user.id, user.role);
@@ -609,10 +598,38 @@ app.get('/api/student/dashboard', (req: AuthenticatedRequest, res: Response) => 
   });
 });
 
-// Users Management (with strict duplicate prevention)
+// Users Management (Stored in authoritative Excel sheet data/users.xlsx)
 app.get('/api/admin/users', (_req: Request, res: Response) => {
   const users = db.getUsers();
-  res.json({ users, total: users.length });
+  res.json({ users, total: users.length, excelPath: 'data/users.xlsx' });
+});
+
+// Download authoritative User Management Excel sheet
+app.get('/api/admin/users/excel/download', (_req: Request, res: Response): void => {
+  const excelPath = db.getUsersExcelPath();
+  if (!fs.existsSync(excelPath)) {
+    db.saveUsersExcel();
+  }
+  res.download(excelPath, 'EcoEd_Users.xlsx');
+});
+
+// Reallocate password for a user in Admin Access
+app.patch('/api/admin/users/:id/password', requireAdmin, (req: Request, res: Response): void => {
+  const { id } = req.params;
+  const { password } = req.body;
+  if (!password || !String(password).trim()) {
+    res.status(400).json({ error: 'Allocated password cannot be empty.' });
+    return;
+  }
+  const cleanPassword = String(password).trim();
+  const success = db.updateUserPassword(id, cleanPassword);
+  if (!success) {
+    res.status(404).json({ error: 'User not found in Excel sheet.' });
+    return;
+  }
+  const user = db.getUserById(id);
+  db.logActivity('Password Reallocated', `New password allocated for ${user ? user.name : id} (${id}) in Excel sheet.`, 'fa-solid fa-key text-emerald-600 bg-emerald-50');
+  res.json({ success: true, user });
 });
 
 app.post('/api/admin/users', requireAdmin, (req: Request, res: Response): void => {
@@ -626,24 +643,26 @@ app.post('/api/admin/users', requireAdmin, (req: Request, res: Response): void =
     teacher: 'Faculty',
     admin: 'Administrator'
   };
+  const allocatedPass = String(password || 'Paperless2026!').trim();
   const newUser: AdminUserRecord = {
     id: String(id).trim(),
     name: String(name).trim(),
     role: role as 'student' | 'teacher' | 'admin',
     roleLabel: roleLabels[role] || 'Student',
     dept: String(dept || 'General').trim(),
-    email: String(email).trim(),
+    email: String(email).trim().toLowerCase(),
+    allocatedPassword: allocatedPass,
     status: 'Active',
     joined: 'Just now'
   };
 
-  const result = db.addUser(newUser, password ? String(password) : undefined);
+  const result = db.addUser(newUser, allocatedPass);
   if (!result.success) {
     res.status(409).json({ error: result.error });
     return;
   }
 
-  db.logActivity('User Registered', `New ${newUser.roleLabel} ${newUser.name} (${newUser.id}) added to registry.`);
+  db.logActivity('User Registered', `New ${newUser.roleLabel} ${newUser.name} (${newUser.id}) saved to Excel sheet with allocated password.`);
   res.status(201).json({ user: newUser, total: db.getUsers().length });
 });
 
@@ -652,10 +671,10 @@ app.delete('/api/admin/users/:id', requireAdmin, (req: Request, res: Response): 
   const user = db.getUserById(id);
   const success = db.removeUser(id);
   if (!success) {
-    res.status(404).json({ error: 'User not found in registry' });
+    res.status(404).json({ error: 'User not found in Excel sheet' });
     return;
   }
-  db.logActivity('User Deactivated', `User ${user ? user.name : id} (${id}) revoked from access.`, 'fa-solid fa-user-xmark text-rose-600 bg-rose-50');
+  db.logActivity('User Deactivated', `User ${user ? user.name : id} (${id}) revoked from Excel sheet.`, 'fa-solid fa-user-xmark text-rose-600 bg-rose-50');
   res.json({ success: true, removedId: id });
 });
 

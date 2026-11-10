@@ -3,6 +3,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import mysql from 'mysql2/promise';
+import XLSX from 'xlsx';
+
+const xlsx = (XLSX as any).default || XLSX;
 
 export interface AdminUserRecord {
   id: string;
@@ -12,6 +15,7 @@ export interface AdminUserRecord {
   dept: string;
   email: string;
   passwordHash?: string;
+  allocatedPassword?: string;
   status: 'Active' | 'Pending' | 'Suspended';
   joined: string;
 }
@@ -114,11 +118,133 @@ export interface DatabaseSchema {
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.resolve(DATA_DIR, 'database.json');
+const USERS_EXCEL_FILE = path.resolve(DATA_DIR, 'users.xlsx');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 
 // Ensure directories exist
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+// ============================================================================
+// EXCEL SHEET USER MANAGEMENT STORAGE ENGINE (AUTHORITATIVE EXCEL SPREADSHEET)
+// ============================================================================
+export function loadUsersFromExcel(): AdminUserRecord[] {
+  try {
+    if (fs.existsSync(USERS_EXCEL_FILE)) {
+      const workbook = xlsx.readFile(USERS_EXCEL_FILE);
+      const sheetName = workbook.SheetNames[0];
+      if (sheetName) {
+        const worksheet = workbook.Sheets[sheetName];
+        const rows: any[] = xlsx.utils.sheet_to_json(worksheet);
+        if (Array.isArray(rows) && rows.length > 0) {
+          const records: AdminUserRecord[] = [];
+          const seen = new Set<string>();
+
+          for (const row of rows) {
+            const id = String(row.ID || row.id || row['User ID'] || '').trim();
+            const name = String(row.Name || row.name || '').trim();
+            const email = String(
+              row.Gmail_or_Email || row.Gmail || row.gmail || row.email || row.Email || ''
+            ).trim().toLowerCase();
+
+            if (!id || !name || !email) continue;
+            const dedupeKey = `${id.toUpperCase()}_${email}`;
+            if (seen.has(dedupeKey)) continue;
+            seen.add(dedupeKey);
+
+            const rawRole = String(row.Role || row.role || 'student').trim().toLowerCase();
+            const role: 'student' | 'teacher' | 'admin' =
+              rawRole === 'admin'
+                ? 'admin'
+                : rawRole === 'teacher' || rawRole === 'faculty'
+                ? 'teacher'
+                : 'student';
+
+            const roleLabels: Record<string, string> = {
+              student: 'Student',
+              teacher: 'Faculty',
+              admin: 'Administrator'
+            };
+            const roleLabel = String(
+              row.RoleLabel || row.roleLabel || roleLabels[role] || 'Student'
+            ).trim();
+
+            const dept = String(row.Department || row.dept || row.Class || 'General').trim();
+            const allocatedPassword = String(
+              row.Allocated_Password ||
+              row.AllocatedPassword ||
+              row.Password ||
+              row.password ||
+              row.allocatedPassword ||
+              'Paperless2026!'
+            ).trim();
+
+            const status = (String(row.Status || row.status || 'Active').trim() as
+              | 'Active'
+              | 'Pending'
+              | 'Suspended') || 'Active';
+            const joined = String(row.Joined || row.joined || 'Sep 2025').trim();
+
+            records.push({
+              id,
+              name,
+              role,
+              roleLabel,
+              dept,
+              email,
+              allocatedPassword,
+              passwordHash: bcrypt.hashSync(allocatedPassword, 10),
+              status,
+              joined
+            });
+          }
+
+          if (records.length > 0) {
+            return records;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[Excel Storage] Error loading users from users.xlsx:', err);
+  }
+  return [];
+}
+
+export function saveUsersToExcel(users: AdminUserRecord[]): void {
+  try {
+    const rows = users.map((u) => ({
+      ID: u.id,
+      Name: u.name,
+      Role: u.role,
+      RoleLabel: u.roleLabel,
+      Department: u.dept,
+      Gmail_or_Email: u.email,
+      Allocated_Password: u.allocatedPassword || 'Paperless2026!',
+      Status: u.status,
+      Joined: u.joined
+    }));
+
+    const worksheet = xlsx.utils.json_to_sheet(rows);
+    worksheet['!cols'] = [
+      { wch: 16 }, // ID
+      { wch: 22 }, // Name
+      { wch: 12 }, // Role
+      { wch: 16 }, // RoleLabel
+      { wch: 32 }, // Department
+      { wch: 32 }, // Gmail_or_Email
+      { wch: 24 }, // Allocated_Password
+      { wch: 12 }, // Status
+      { wch: 14 }  // Joined
+    ];
+
+    const workbook = xlsx.utils.book_new();
+    xlsx.utils.book_append_sheet(workbook, worksheet, 'User Management');
+    xlsx.writeFile(workbook, USERS_EXCEL_FILE);
+  } catch (err) {
+    console.error('[Excel Storage] Error saving users to users.xlsx:', err);
+  }
+}
 
 // ============================================================================
 // MYSQL DATABASE CONNECTION POOL WITH GRACEFUL FALLBACK (REQUIREMENT #3 & #13)
@@ -179,12 +305,14 @@ export function getDatabaseStatus() {
 // ATOMIC FILE STORAGE ENGINE WITH STRICT DUPLICATE PREVENTION (REQUIREMENT #4)
 // ============================================================================
 function loadDatabase(): DatabaseSchema {
+  let initialUsers: AdminUserRecord[] = [];
   try {
     if (fs.existsSync(DB_FILE)) {
       const content = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(content);
-      return sanitizeAndDeduplicate({
-        users: parsed.users || [],
+      initialUsers = parsed.users || [];
+      const dbData = sanitizeAndDeduplicate({
+        users: initialUsers,
         exams: parsed.exams || [],
         announcements: parsed.announcements || [],
         attendance: parsed.attendance || [],
@@ -194,11 +322,51 @@ function loadDatabase(): DatabaseSchema {
         sessions: parsed.sessions || [],
         files: parsed.files || []
       });
+
+      // Synchronize with authoritative Excel spreadsheet users.xlsx
+      if (fs.existsSync(USERS_EXCEL_FILE)) {
+        const excelUsers = loadUsersFromExcel();
+        if (excelUsers.length > 0) {
+          dbData.users = excelUsers;
+        } else {
+          saveUsersToExcel(dbData.users);
+        }
+      } else {
+        // Bootstrap initial Excel sheet with default users and allocated passwords
+        const defaultUsersWithPass = dbData.users.map((u) => ({
+          ...u,
+          allocatedPassword: u.allocatedPassword || 'Paperless2026!',
+          passwordHash: u.passwordHash || bcrypt.hashSync('Paperless2026!', 10)
+        }));
+        
+        // Also ensure user's Gmail is available
+        const hasGmail = defaultUsersWithPass.some((u) => u.email === 'mettu9752@gmail.com');
+        if (!hasGmail) {
+          defaultUsersWithPass.push({
+            id: 'STU-2026-9752',
+            name: 'Srikanth Reddy (Gmail)',
+            role: 'student',
+            roleLabel: 'Student',
+            dept: 'Grade 11-A (Computer Science)',
+            email: 'mettu9752@gmail.com',
+            allocatedPassword: 'Paperless2026!',
+            passwordHash: bcrypt.hashSync('Paperless2026!', 10),
+            status: 'Active',
+            joined: 'Sep 2025'
+          });
+        }
+
+        dbData.users = defaultUsersWithPass;
+        saveUsersToExcel(dbData.users);
+      }
+
+      return dbData;
     }
   } catch (err) {
     console.error('Failed to load database.json:', err);
   }
-  return {
+
+  const fallbackData: DatabaseSchema = {
     users: [],
     exams: [],
     announcements: [],
@@ -209,6 +377,11 @@ function loadDatabase(): DatabaseSchema {
     sessions: [],
     files: []
   };
+
+  if (fs.existsSync(USERS_EXCEL_FILE)) {
+    fallbackData.users = loadUsersFromExcel();
+  }
+  return fallbackData;
 }
 
 // Deduplicate existing records on load
@@ -224,9 +397,11 @@ function sanitizeAndDeduplicate(data: DatabaseSchema): DatabaseSchema {
     if (!seenUserIds.has(idKey) && !seenUserEmails.has(emailKey)) {
       seenUserIds.add(idKey);
       seenUserEmails.add(emailKey);
-      // Ensure password hash exists
+      if (!user.allocatedPassword) {
+        user.allocatedPassword = 'Paperless2026!';
+      }
       if (!user.passwordHash) {
-        user.passwordHash = bcrypt.hashSync('Paperless2026!', 10);
+        user.passwordHash = bcrypt.hashSync(user.allocatedPassword, 10);
       }
       uniqueUsers.push(user);
     }
@@ -269,6 +444,8 @@ export function saveDatabase(): void {
     const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
     fs.writeFileSync(tempFile, JSON.stringify(currentDb, null, 2), 'utf-8');
     fs.renameSync(tempFile, DB_FILE);
+    // Also save Excel sheet
+    saveUsersToExcel(currentDb.users);
   } catch (err) {
     console.error('Failed to atomically persist database to disk:', err);
   }
@@ -279,17 +456,45 @@ export const db = {
     return currentDb;
   },
 
+  getUsersExcelPath(): string {
+    return USERS_EXCEL_FILE;
+  },
+
+  saveUsersExcel(): void {
+    saveUsersToExcel(currentDb.users);
+  },
+
+  reloadUsersFromExcel(): AdminUserRecord[] {
+    const excelUsers = loadUsersFromExcel();
+    if (excelUsers.length > 0) {
+      currentDb.users = excelUsers;
+      saveDatabase();
+    }
+    return currentDb.users;
+  },
+
   // ================= USERS & AUTH =================
   getUsers(): AdminUserRecord[] {
+    // Sync with Excel if modified externally
+    if (fs.existsSync(USERS_EXCEL_FILE)) {
+      const excelUsers = loadUsersFromExcel();
+      if (excelUsers.length > 0) {
+        currentDb.users = excelUsers;
+      }
+    }
     return currentDb.users;
   },
   getUserById(id: string): AdminUserRecord | undefined {
+    this.getUsers();
     return currentDb.users.find((u) => u.id.trim().toUpperCase() === id.trim().toUpperCase());
   },
   getUserByEmail(email: string): AdminUserRecord | undefined {
-    return currentDb.users.find((u) => u.email.trim().toLowerCase() === email.trim().toLowerCase());
+    this.getUsers();
+    const clean = email.trim().toLowerCase();
+    return currentDb.users.find((u) => u.email.trim().toLowerCase() === clean);
   },
   addUser(user: AdminUserRecord, rawPassword?: string): { success: boolean; error?: string } {
+    this.getUsers();
     const idKey = user.id.trim().toUpperCase();
     const emailKey = user.email.trim().toLowerCase();
 
@@ -298,30 +503,38 @@ export const db = {
       return { success: false, error: `User ID "${user.id}" already exists in the institutional registry.` };
     }
     if (currentDb.users.some((u) => u.email.trim().toLowerCase() === emailKey)) {
-      return { success: false, error: `Email "${user.email}" is already registered to another account.` };
+      return { success: false, error: `Email/Gmail "${user.email}" is already registered in the Excel sheet.` };
     }
 
-    if (rawPassword) {
-      user.passwordHash = bcrypt.hashSync(rawPassword, 10);
-    } else if (!user.passwordHash) {
-      user.passwordHash = bcrypt.hashSync('Paperless2026!', 10);
-    }
+    const assignedPassword = (rawPassword && rawPassword.trim()) ? rawPassword.trim() : 'Paperless2026!';
+    user.allocatedPassword = assignedPassword;
+    user.passwordHash = bcrypt.hashSync(assignedPassword, 10);
 
     currentDb.users.unshift(user);
     saveDatabase();
     return { success: true };
   },
   verifyPassword(user: AdminUserRecord, plainPassword: string): boolean {
-    if (!user.passwordHash) {
-      // Default fallback
-      return plainPassword === 'Paperless2026!';
+    const inputPassword = String(plainPassword || '').trim();
+    if (!inputPassword) return false;
+
+    // Strict check: Must match the password allocated in Admin Access (stored in users.xlsx)
+    if (user.allocatedPassword) {
+      return user.allocatedPassword.trim() === inputPassword;
     }
-    return bcrypt.compareSync(plainPassword, user.passwordHash) || plainPassword === 'Paperless2026!';
+
+    if (user.passwordHash) {
+      return bcrypt.compareSync(inputPassword, user.passwordHash);
+    }
+
+    return false;
   },
   updateUserPassword(userId: string, newPlainPassword: string): boolean {
-    const user = this.getUserById(userId);
+    const user = this.getUserById(userId) || this.getUserByEmail(userId);
     if (!user) return false;
-    user.passwordHash = bcrypt.hashSync(newPlainPassword, 10);
+    const cleanPass = String(newPlainPassword).trim();
+    user.allocatedPassword = cleanPass;
+    user.passwordHash = bcrypt.hashSync(cleanPass, 10);
     saveDatabase();
     return true;
   },

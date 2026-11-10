@@ -111,34 +111,40 @@
                     
                     <!-- Email / Username Field -->
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5" id="emailLabel">Student ID / Email</label>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5" id="emailLabel">Student ID / Gmail / Email</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                                 <i class="fa-regular fa-envelope"></i>
                             </span>
-                            <input type="email" id="emailInput" required placeholder="student@ecoclass.edu" 
+                            <input type="text" id="emailInput" required placeholder="mettu9752@gmail.com or student@ecoclass.edu" 
                                 class="w-full pl-10 pr-4 py-3 rounded-xl glass-input text-sm text-white placeholder-slate-500 focus:outline-none transition-all">
                         </div>
-                        <p id="emailError" class="text-rose-400 text-xs mt-1 hidden">Please enter a valid email address.</p>
+                        <p id="emailError" class="text-rose-400 text-xs mt-1 hidden">Please enter your registered Gmail or institutional email address.</p>
                     </div>
 
                     <!-- Password Field -->
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
-                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider">Password</label>
+                            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider">Allocated Password (Admin Access)</label>
                             <button type="button" onclick="openForgotPassword()" class="text-xs text-cyan-400 hover:text-cyan-300 transition-colors">Forgot password?</button>
                         </div>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                                 <i class="fa-solid fa-lock"></i>
                             </span>
-                            <input type="password" id="passwordInput" required placeholder="••••••••" 
+                            <input type="password" id="passwordInput" required placeholder="Enter password allocated in admin access" 
                                 class="w-full pl-10 pr-12 py-3 rounded-xl glass-input text-sm text-white placeholder-slate-500 focus:outline-none transition-all">
                             <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-white transition-colors">
                                 <i id="toggleIcon" class="fa-regular fa-eye"></i>
                             </button>
                         </div>
-                        <p id="passwordError" class="text-rose-400 text-xs mt-1 hidden">Password must be at least 6 characters.</p>
+                        <p id="passwordError" class="text-rose-400 text-xs mt-1 hidden">Please enter the password allocated in Admin Access.</p>
+                    </div>
+
+                    <!-- Server Error Notice Box -->
+                    <div id="loginServerError" class="hidden p-3 rounded-xl bg-rose-500/20 text-rose-300 text-xs text-center border border-rose-500/30 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                        <span id="loginServerErrorMessage"></span>
                     </div>
 
                     <!-- Remember Me & Quick Demo Fill -->
@@ -2838,16 +2844,28 @@
 
                 <!-- SECTION 2: USER MANAGEMENT -->
                 <div id="adminUsersSection" class="hidden space-y-5 max-w-7xl mx-auto">
-                    <!-- Title & Header -->
+                    <!-- Title & Header with Excel Badge & Download -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
                         <div>
-                            <h1 class="text-xl font-bold text-slate-900 tracking-tight">User Management</h1>
-                            <p class="text-xs text-slate-500 mt-0.5">Manage institutional accounts, credentials, and access roles.</p>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-xl font-bold text-slate-900 tracking-tight">User Management</h1>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">
+                                    <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                                    <span>Authoritative Excel Sheet: data/users.xlsx</span>
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">All accounts and allocated passwords are stored in an Excel sheet and verified at login.</p>
                         </div>
-                        <button type="button" onclick="openAddUserModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer self-start sm:self-auto">
-                            <i class="fa-solid fa-user-plus text-xs"></i>
-                            <span>Add New User</span>
-                        </button>
+                        <div class="flex items-center gap-2 self-start sm:self-auto">
+                            <a href="/api/admin/users/excel/download" download="EcoEd_Users.xlsx" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer">
+                                <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                                <span>Download Excel (.xlsx)</span>
+                            </a>
+                            <button type="button" onclick="openAddUserModal()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer">
+                                <i class="fa-solid fa-user-plus text-xs"></i>
+                                <span>Add New User</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Search and Filters -->
@@ -2856,7 +2874,7 @@
                             <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-xs">
                                 <i class="fa-solid fa-magnifying-glass"></i>
                             </span>
-                            <input type="text" id="userSearchInput" oninput="filterAdminUsersTable()" placeholder="Search by name, ID, or email..." class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600">
+                            <input type="text" id="userSearchInput" oninput="filterAdminUsersTable()" placeholder="Search by name, ID, Gmail, or email..." class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-600">
                         </div>
                         <div class="flex items-center gap-2 w-full sm:w-auto">
                             <select id="userRoleFilter" onchange="filterAdminUsersTable()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white focus:outline-none focus:border-emerald-600 cursor-pointer">
@@ -2882,7 +2900,8 @@
                                         <th class="py-3 px-4">User & Identifier</th>
                                         <th class="py-3 px-3">Role</th>
                                         <th class="py-3 px-3">Department / Class</th>
-                                        <th class="py-3 px-3">Institutional Email</th>
+                                        <th class="py-3 px-3">Gmail / Email</th>
+                                        <th class="py-3 px-3">Allocated Password</th>
                                         <th class="py-3 px-3">Status</th>
                                         <th class="py-3 px-3">Registered</th>
                                         <th class="py-3 px-4 text-right">Actions</th>
@@ -3510,13 +3529,45 @@
                 </div>
 
                 <div class="space-y-1">
-                    <label class="text-xs font-semibold text-slate-700">Email Address <span class="text-rose-500">*</span></label>
-                    <input type="email" id="newUserEmail" required placeholder="e.g. j.doe@ecoclass.edu" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-emerald-600">
+                    <label class="text-xs font-semibold text-slate-700">Gmail / Email Address <span class="text-rose-500">*</span></label>
+                    <input type="email" id="newUserEmail" required placeholder="e.g. mettu9752@gmail.com or j.doe@ecoclass.edu" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-emerald-600">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-700">Allocated Password (Admin Access) <span class="text-rose-500">*</span></label>
+                    <input type="text" id="newUserPassword" required value="Paperless2026!" placeholder="e.g. Paperless2026! or custom password" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-emerald-600">
+                    <p class="text-[10px] text-slate-400">Saved to data/users.xlsx and required for login.</p>
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeAddUserModal()" class="px-4 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer">Register User</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer">Register User to Excel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reallocate Password Modal (Excel Sheet Sync) -->
+    <div id="adminPasswordModal" class="hidden fixed inset-0 z-60 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-emerald-600"></i>
+                    <span>Allocate New Password</span>
+                </h3>
+                <button type="button" onclick="closePasswordModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="reallocTargetText" class="text-xs text-slate-500">Update the allocated password in the User Management Excel sheet.</p>
+            <form onsubmit="handleSaveAllocatedPassword(event)" class="space-y-3">
+                <input type="hidden" id="reallocUserId">
+                <div class="space-y-1">
+                    <label class="text-xs font-semibold text-slate-700">New Allocated Password</label>
+                    <input type="text" id="reallocPasswordInput" required placeholder="Enter new password" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-emerald-600">
+                    <p class="text-[10px] text-slate-400">Updates data/users.xlsx immediately.</p>
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closePasswordModal()" class="px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Cancel</button>
+                    <button type="submit" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer">Save to Excel</button>
                 </div>
             </form>
         </div>
@@ -5191,13 +5242,17 @@
             }
 
             if (isValid) {
-                submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Authenticating...`;
+                const serverErrorBox = document.getElementById('loginServerError');
+                const serverErrorMsg = document.getElementById('loginServerErrorMessage');
+                if (serverErrorBox) serverErrorBox.classList.add('hidden');
+
+                submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Verifying credentials...`;
                 submitBtn.disabled = true;
 
                 fetch('/api/auth/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password, role: currentRole })
+                    body: JSON.stringify({ email: email.trim(), password: password.trim(), role: currentRole })
                 })
                 .then(async (res) => {
                     const data = await res.json();
@@ -5211,13 +5266,16 @@
                     if (data.user) {
                         localStorage.setItem('ecoed_user', JSON.stringify(data.user));
                     }
-                    applyUserWorkspace(currentRole);
+                    applyUserWorkspace(data.user?.role || currentRole);
                     submitBtn.innerHTML = `<span>Access Paperless Portal</span><i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>`;
                     submitBtn.disabled = false;
                 })
                 .catch((err) => {
-                    console.warn('Authentication note:', err.message);
-                    applyUserWorkspace(currentRole);
+                    console.error('Authentication rejected:', err.message);
+                    if (serverErrorBox && serverErrorMsg) {
+                        serverErrorMsg.innerText = err.message || 'Invalid Gmail or allocated password.';
+                        serverErrorBox.classList.remove('hidden');
+                    }
                     submitBtn.innerHTML = `<span>Access Paperless Portal</span><i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>`;
                     submitBtn.disabled = false;
                 });
@@ -7094,6 +7152,8 @@
                 if (u.role === 'teacher' || u.role === 'faculty') roleBadge = "bg-emerald-50 text-emerald-800 border-emerald-200";
                 if (u.role === 'admin') roleBadge = "bg-purple-50 text-purple-800 border-purple-200";
 
+                const allocatedPass = escapeHtml(u.allocatedPassword || 'Paperless2026!');
+
                 return `
                     <tr class="hover:bg-slate-50/70 transition-colors">
                         <td class="py-3 px-4">
@@ -7104,15 +7164,24 @@
                             <span class="px-2 py-0.5 rounded text-[10px] font-semibold border ${roleBadge}">${u.roleLabel || u.role}</span>
                         </td>
                         <td class="py-3 px-3 text-slate-600 font-medium">${escapeHtml(u.dept)}</td>
-                        <td class="py-3 px-3 font-mono text-slate-500 text-[11px]">${escapeHtml(u.email)}</td>
+                        <td class="py-3 px-3 font-mono text-slate-600 text-[11px]">${escapeHtml(u.email)}</td>
+                        <td class="py-3 px-3">
+                            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[11px] text-slate-800">
+                                <i class="fa-solid fa-key text-[10px] text-emerald-600"></i>
+                                <span>${allocatedPass}</span>
+                            </div>
+                        </td>
                         <td class="py-3 px-3">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${u.status}</span>
                         </td>
                         <td class="py-3 px-3 text-slate-400 text-[11px]">${u.joined || 'Sep 2025'}</td>
                         <td class="py-3 px-4 text-right">
                             <div class="flex items-center justify-end gap-1.5">
+                                <button type="button" onclick="promptChangePassword('${u.id}')" class="p-1 rounded text-slate-400 hover:text-emerald-700 hover:bg-slate-100 transition-colors cursor-pointer" title="Reallocate Password">
+                                    <i class="fa-solid fa-key text-xs"></i>
+                                </button>
                                 <button type="button" onclick="editUserPrompt('${u.id}')" class="p-1 rounded text-slate-400 hover:text-emerald-700 hover:bg-slate-100 transition-colors cursor-pointer" title="View Details">
-                                    <i class="fa-solid fa-pen text-xs"></i>
+                                    <i class="fa-solid fa-circle-info text-xs"></i>
                                 </button>
                                 <button type="button" onclick="deleteUserPrompt('${u.id}')" class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors cursor-pointer" title="Revoke Access">
                                     <i class="fa-solid fa-trash text-xs"></i>
@@ -7132,6 +7201,50 @@
             document.getElementById('adminAddUserModal')?.classList.add('hidden');
         }
 
+        function promptChangePassword(userId) {
+            const user = adminUsersList.find(u => u.id === userId);
+            if (!user) return;
+            document.getElementById('reallocUserId').value = user.id;
+            document.getElementById('reallocPasswordInput').value = user.allocatedPassword || 'Paperless2026!';
+            document.getElementById('reallocTargetText').innerText = `Reallocate password for ${user.name} (${user.email}). It will be stored in data/users.xlsx and required for login.`;
+            document.getElementById('adminPasswordModal')?.classList.remove('hidden');
+        }
+
+        function closePasswordModal() {
+            document.getElementById('adminPasswordModal')?.classList.add('hidden');
+        }
+
+        async function handleSaveAllocatedPassword(e) {
+            e.preventDefault();
+            const userId = document.getElementById('reallocUserId').value;
+            const newPassword = document.getElementById('reallocPasswordInput').value.trim();
+            if (!newPassword) {
+                showToast('Allocated password cannot be empty.');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/password`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify({ password: newPassword })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    showToast(err.error || 'Failed to update allocated password');
+                    return;
+                }
+
+                closePasswordModal();
+                await loadAdminUsers();
+                showToast(`Password successfully allocated and saved to Excel sheet.`);
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to allocate password.');
+            }
+        }
+
         async function handleCreateUser(e) {
             e.preventDefault();
             const name = document.getElementById('newUserName').value.trim();
@@ -7139,12 +7252,13 @@
             const id = document.getElementById('newUserId').value.trim();
             const dept = document.getElementById('newUserDept').value.trim();
             const email = document.getElementById('newUserEmail').value.trim();
+            const password = (document.getElementById('newUserPassword')?.value || 'Paperless2026!').trim();
 
             try {
                 const res = await fetch('/api/admin/users', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-                    body: JSON.stringify({ name, role, id, dept, email })
+                    body: JSON.stringify({ name, role, id, dept, email, password })
                 });
 
                 if (!res.ok) {
@@ -7158,10 +7272,11 @@
                 document.getElementById('newUserId').value = '';
                 document.getElementById('newUserDept').value = '';
                 document.getElementById('newUserEmail').value = '';
+                if (document.getElementById('newUserPassword')) document.getElementById('newUserPassword').value = 'Paperless2026!';
                 
                 await loadAdminUsers();
                 loadAdminDashboardData();
-                showToast(`User "${name}" successfully registered into database.`);
+                showToast(`User "${name}" saved to Excel sheet with allocated password.`);
             } catch (err) {
                 console.error(err);
                 showToast('Network error while registering user.');
@@ -7171,7 +7286,7 @@
         function editUserPrompt(userId) {
             const user = adminUsersList.find(u => u.id === userId);
             if (!user) return;
-            showToast(`Registered user: ${user.name} (${user.id})`);
+            showToast(`User from Excel: ${user.name} (${user.email}) - Pass: ${user.allocatedPassword || 'Paperless2026!'}`);
         }
 
         function deleteUserPrompt(userId) {

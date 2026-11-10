@@ -7,7 +7,8 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
       "email": "srikanth.reddy@ecoclass.edu",
-      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$rHiyzXIkYT3fo0cnmQRVa.SizxcHina3K1Fw/hhtcoTwbDcU2nW4a",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -18,7 +19,8 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
       "email": "emma.carter@student.ecoclass.edu",
-      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$qcmN7FH4uFItI8VnQX8oiuduc4DmDPkvQKT9gU6ODUT0iPzD9qH8e",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -29,7 +31,8 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Physics & Math)",
       "email": "liam.johnson@student.ecoclass.edu",
-      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$RLlX3d1VvWV5UAXh9R6KuucpyC36oHwqOXPd7Ek7pj75hHiu9I85.",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -40,7 +43,8 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
       "email": "olivia.smith@student.ecoclass.edu",
-      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$OWBYcHQrjWkMjiuZKnesvu4aSY8XwKk5i6mPwgNJortCuRZCQCdVO",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -51,7 +55,8 @@
       "roleLabel": "Faculty",
       "dept": "Department of Earth & Ecological Sciences",
       "email": "dr.vance@faculty.ecoclass.edu",
-      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$2K.ipsEyMIGav21fKZ7OBO1M8Xbrd01o6b4LkqKqq9PF2JX4Jquv2",
       "status": "Active",
       "joined": "Aug 2024"
     },
@@ -62,9 +67,22 @@
       "roleLabel": "Administrator",
       "dept": "Office of the Registrar & Academic Operations",
       "email": "admin.root@ecoclass.edu",
-      "passwordHash": "$2b$10$rP1znBvp9kabIokTMJgHQOZh1PLf7N9Jt5aTd69kj1/BpNX.NLpTG",
+      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$BJO/rThg7tbqu3PDfEvD3OHQxgdhpq2tHldOnqQTFooQiztHWEV8y",
       "status": "Active",
       "joined": "Jan 2024"
+    },
+    {
+      "id": "STU-2026-9752",
+      "name": "Srikanth Reddy (Gmail)",
+      "role": "student",
+      "roleLabel": "Student",
+      "dept": "Grade 11-A (Computer Science)",
+      "email": "mettu9752@gmail.com",
+      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$gw4j1X0mas1C4NlWnMhEvebniQ7T6O8apFenu3UpPPaH9p.g84P2G",
+      "status": "Active",
+      "joined": "Sep 2025"
     }
   ],
   "exams": [
@@ -223,6 +241,62 @@
   ],
   "activities": [
     {
+      "id": "act_1794317947038_lew4",
+      "timestamp": "2026-11-10T13:39:07.038Z",
+      "timeAgo": "Just now",
+      "title": "Password Reallocated",
+      "desc": "New password allocated for Srikanth Reddy (Gmail) (STU-2026-9752) in Excel sheet.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794317935829_se54",
+      "timestamp": "2026-11-10T13:38:55.829Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Srikanth Reddy (Gmail) (STU-2026-9752) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794317910619_ulgf",
+      "timestamp": "2026-11-10T13:38:30.619Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Srikanth Reddy (Gmail) (STU-2026-9752) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794317874433_qs5n",
+      "timestamp": "2026-11-10T13:37:54.433Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Srikanth Reddy (Gmail) (STU-2026-9752) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794317861183_i5i3",
+      "timestamp": "2026-11-10T13:37:41.183Z",
+      "timeAgo": "Just now",
+      "title": "Password Reallocated",
+      "desc": "New password allocated for Srikanth Reddy (Gmail) (STU-2026-9752) in Excel sheet.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794317843338_531g",
+      "timestamp": "2026-11-10T13:37:23.338Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Elena Rostova (ADM-2026-0008) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
+      "id": "act_1794317822111_jy95",
+      "timestamp": "2026-11-10T13:37:02.111Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Srikanth Reddy (Gmail) (STU-2026-9752) signed in under SSL encryption.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
+    {
       "id": "act_1794229259484_y2ba",
       "timestamp": "2026-11-09T13:00:59.484Z",
       "timeAgo": "Just now",
@@ -296,18 +370,25 @@
       "expiresAt": "2026-11-16T13:00:17.320Z"
     },
     {
-      "token": "e237d338a45e3e3e5984c57e3dcd8a2ea9c97b0afc3d7a95f16ea8f35460a4ec",
-      "userId": "ADM-2026-0008",
-      "role": "admin",
-      "createdAt": "2026-11-09T13:00:28.485Z",
-      "expiresAt": "2026-11-16T13:00:28.485Z"
-    },
-    {
       "token": "33ca22e3da36638a84d1959dd470236dab6fdee0b1f48f91a399fd41b3e8eeec",
       "userId": "FAC-2026-0412",
       "role": "teacher",
       "createdAt": "2026-11-09T13:00:59.433Z",
       "expiresAt": "2026-11-16T13:00:59.433Z"
+    },
+    {
+      "token": "92021701ef11f26eb816c6d5aa98d44c95b4fc42b61e023a2f0ecc401bce7f2f",
+      "userId": "ADM-2026-0008",
+      "role": "admin",
+      "createdAt": "2026-11-10T13:37:23.334Z",
+      "expiresAt": "2026-11-17T13:37:23.334Z"
+    },
+    {
+      "token": "7c6ceddb87723d9fb066daf02251c91dac934a9af597d20714ffbe033034f873",
+      "userId": "STU-2026-9752",
+      "role": "student",
+      "createdAt": "2026-11-10T13:38:55.811Z",
+      "expiresAt": "2026-11-17T13:38:55.811Z"
     }
   ],
   "files": []
