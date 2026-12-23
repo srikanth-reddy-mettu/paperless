@@ -8,7 +8,6 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "srikanth.reddy@ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$nyQsXTG1XywV3m/NBWl2nOD1hXFTV3k.QkeGb0b71kXqp7FlIjKVC",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -20,7 +19,6 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "emma.carter@student.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$ZrCHXskGZx1rY2KtckxdSurZdinylg4zmpq7MUplfMIPhNFaoYi16",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -32,7 +30,6 @@
       "dept": "Grade 11-A (Physics & Math)",
       "email": "liam.johnson@student.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$X9fMjcsWTzjJg8NBfD7tneuUYMiqLYvxMUix5bAj9tA7XLRes2zYW",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -44,7 +41,6 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "olivia.smith@student.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$nQ/xQFnLL7Zd8ZV3ET2giuCPI743R2vpJJX2YdK8rjaa9heUxDdWG",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -56,7 +52,6 @@
       "dept": "Department of Earth & Ecological Sciences",
       "email": "dr.vance@faculty.ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$kJ7pgEvBs3jtixoY4wWFQezYpzW8PXaw9R/PjyuWECEIcJj9rPmIO",
       "status": "Active",
       "joined": "Aug 2024"
     },
@@ -68,7 +63,6 @@
       "dept": "Office of the Registrar & Academic Operations",
       "email": "admin.root@ecoclass.edu",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$Tuqg5GlbseHwc5WGeD76s.OzJd/qSQs58SQ9Jv5leg1rm8oJI3Hpe",
       "status": "Active",
       "joined": "Jan 2024"
     },
@@ -80,7 +74,6 @@
       "dept": "Grade 11-A (Computer Science)",
       "email": "mettu9752@gmail.com",
       "allocatedPassword": "Paperless2026!",
-      "passwordHash": "$2b$10$yrtN8NOKwJko3BoWROuzyuHWjvt3/5QQOn5gA78t4.vYALInjccie",
       "status": "Active",
       "joined": "Sep 2025"
     }
@@ -221,6 +214,50 @@
       "status": "Pending",
       "score": null,
       "fileUrl": "/api/files/thermo_hw4.pdf"
+    },
+    {
+      "id": "sub_demo_eng",
+      "studentId": "STU-2026-8819",
+      "studentName": "Srikanth Reddy",
+      "assignmentTitle": "Essay: The Paperless Classroom",
+      "subject": "English",
+      "submittedAt": "Apr 9, 2026",
+      "status": "Graded",
+      "score": 92,
+      "feedback": "Clear argument and well-chosen evidence."
+    },
+    {
+      "id": "sub_demo_phy",
+      "studentId": "STU-2026-8819",
+      "studentName": "Srikanth Reddy",
+      "assignmentTitle": "Carnot Cycle Efficiency Report",
+      "subject": "Physics",
+      "submittedAt": "Mar 12, 2026",
+      "status": "Graded",
+      "score": 90,
+      "feedback": "Accurate derivation. Label the axes on your P-V diagram."
+    },
+    {
+      "id": "sub_demo_soc",
+      "studentId": "STU-2026-8819",
+      "studentName": "Srikanth Reddy",
+      "assignmentTitle": "Industrial Revolution Case Study",
+      "subject": "Social Studies",
+      "submittedAt": "Feb 18, 2026",
+      "status": "Graded",
+      "score": 89,
+      "feedback": "Good use of primary sources."
+    },
+    {
+      "id": "sub_demo_chem",
+      "studentId": "STU-2026-8819",
+      "studentName": "Srikanth Reddy",
+      "assignmentTitle": "Molecular Orbital Diagrams",
+      "subject": "Chemistry",
+      "submittedAt": "Jan 21, 2026",
+      "status": "Graded",
+      "score": 88,
+      "feedback": "Check the bond order for O2."
     }
   ],
   "handouts": [
@@ -244,6 +281,14 @@
     }
   ],
   "activities": [
+    {
+      "id": "act_1798041140082_yy09",
+      "timestamp": "2026-12-23T15:52:20.082Z",
+      "timeAgo": "Just now",
+      "title": "User Session Started",
+      "desc": "Srikanth Reddy (STU-2026-8819) signed in.",
+      "icon": "fa-solid fa-key text-emerald-600 bg-emerald-50"
+    },
     {
       "id": "act_1794320221683_ucpd",
       "timestamp": "2026-11-10T14:17:01.683Z",
@@ -413,35 +458,59 @@
       "icon": "fa-solid fa-shield-halved text-emerald-600 bg-emerald-50"
     }
   ],
-  "sessions": [
+  "sessions": [],
+  "files": [],
+  "assignments": [
     {
-      "token": "721bc25f7a57e20e4122bb58646cfafd906ff9de6e92f3237bed130833ad0983",
-      "userId": "STU-2026-8819",
-      "role": "student",
-      "createdAt": "2026-11-09T13:00:17.320Z",
-      "expiresAt": "2026-11-16T13:00:17.320Z"
+      "id": "hw_1",
+      "title": "Vector Calculus Problem Set 4",
+      "subject": "Maths",
+      "classGrade": "Grade 11-A",
+      "dueDate": "2027-01-08",
+      "sheetsSaved": 18,
+      "createdBy": "Dr. Marcus Vance",
+      "createdAt": "2026-12-14T09:00:00.000Z"
     },
     {
-      "token": "33ca22e3da36638a84d1959dd470236dab6fdee0b1f48f91a399fd41b3e8eeec",
-      "userId": "FAC-2026-0412",
-      "role": "teacher",
-      "createdAt": "2026-11-09T13:00:59.433Z",
-      "expiresAt": "2026-11-16T13:00:59.433Z"
-    },
-    {
-      "token": "7c6ceddb87723d9fb066daf02251c91dac934a9af597d20714ffbe033034f873",
-      "userId": "STU-2026-9752",
-      "role": "student",
-      "createdAt": "2026-11-10T13:38:55.811Z",
-      "expiresAt": "2026-11-17T13:38:55.811Z"
-    },
-    {
-      "token": "1628bad31efc826e848a2a9b453010bce3f44b38354dd2b3d73c79655ea28d83",
-      "userId": "ADM-2026-0008",
-      "role": "admin",
-      "createdAt": "2026-11-10T14:16:23.454Z",
-      "expiresAt": "2026-11-17T14:16:23.454Z"
+      "id": "hw_2",
+      "title": "Thermodynamic Gas Cycles Derivation",
+      "subject": "Physics",
+      "classGrade": "Grade 11-A",
+      "dueDate": "2027-01-12",
+      "sheetsSaved": 24,
+      "createdBy": "Dr. Marcus Vance",
+      "createdAt": "2026-12-15T09:00:00.000Z"
     }
   ],
-  "files": []
+  "forum": [
+    {
+      "id": "thr_1",
+      "title": "Clarification on Divergence Theorem proof for Assignment 4",
+      "content": "In step 3 of the Gauss divergence theorem derivation, should we evaluate across piecewise smooth boundaries directly?",
+      "subject": "Maths",
+      "author": "Srikanth Reddy",
+      "authorRole": "Student",
+      "createdAt": "2026-12-22T10:30:00.000Z",
+      "replies": [
+        {
+          "id": "rep_1",
+          "content": "Yes. Split the surface into its smooth pieces and sum the flux over each one.",
+          "author": "Dr. Marcus Vance",
+          "authorRole": "Faculty",
+          "createdAt": "2026-12-22T12:05:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "thr_2",
+      "title": "Review of Carnot engine efficiency calculation nuances",
+      "content": "Please express thermal reservoir temperatures in absolute Kelvin to prevent sign anomalies in net work output.",
+      "subject": "Physics",
+      "author": "Dr. Marcus Vance",
+      "authorRole": "Faculty",
+      "createdAt": "2026-12-21T08:15:00.000Z",
+      "replies": []
+    }
+  ],
+  "schedule": null
 }

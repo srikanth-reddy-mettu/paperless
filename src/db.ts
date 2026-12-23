@@ -76,7 +76,64 @@ export interface AdminSubmissionRecord {
   score?: number | null;
   feedback?: string;
   fileUrl?: string;
+  /** Set when the submission is an exam answer sheet. */
+  examId?: string;
+  answerText?: string;
+  /** ISO timestamp used for sorting and trends; submittedAt is display text. */
+  createdAt?: string;
 }
+
+export interface AssignmentRecord {
+  id: string;
+  title: string;
+  subject: string;
+  classGrade: string;
+  dueDate: string; // YYYY-MM-DD
+  sheetsSaved: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface ForumReply {
+  id: string;
+  author: string;
+  authorRole: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface ForumThread extends ForumReply {
+  title: string;
+  subject: string;
+  replies: ForumReply[];
+}
+
+/** A typed note from the Writing Pad, private to the person who wrote it. */
+export interface NoteRecord {
+  id: string;
+  userId: string;
+  title: string;
+  subject: string;
+  language: 'en' | 'te' | 'hi';
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SchedulePeriod {
+  id: number;
+  type: string;
+  start: string;
+  end: string;
+  duration: string;
+  subject: string;
+  icon: string;
+  teacher: string;
+  room: string;
+  note: string;
+}
+
+export type WeeklySchedule = Record<string, SchedulePeriod[]>;
 
 export interface HandoutRecord {
   id: string;
@@ -116,9 +173,15 @@ export interface DatabaseSchema {
   activities: AdminActivityRecord[];
   sessions: UserSession[];
   files: UploadedFileRecord[];
+  assignments: AssignmentRecord[];
+  forum: ForumThread[];
+  notes: NoteRecord[];
+  /** null until an administrator customises the default timetable. */
+  schedule: WeeklySchedule | null;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+// ECOED_DATA_DIR lets tests and deployments keep records outside the source tree.
+const DATA_DIR = path.resolve(process.env.ECOED_DATA_DIR || path.join(process.cwd(), 'data'));
 const DB_FILE = path.resolve(DATA_DIR, 'database.json');
 const USERS_EXCEL_FILE = path.resolve(DATA_DIR, 'users.xlsx');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
@@ -195,7 +258,6 @@ export function loadUsersFromExcel(): AdminUserRecord[] {
               dept,
               email,
               allocatedPassword,
-              passwordHash: bcrypt.hashSync(allocatedPassword, 10),
               status,
               joined
             });
@@ -211,6 +273,19 @@ export function loadUsersFromExcel(): AdminUserRecord[] {
     console.error('[Excel Storage] Error loading users from users.xlsx:', err);
   }
   return [];
+}
+
+// Identifies the version of users.xlsx held in memory, so the workbook is only
+// parsed again when somebody has actually edited it.
+let excelStamp = '';
+
+function readExcelStamp(): string {
+  try {
+    const { mtimeMs, size } = fs.statSync(USERS_EXCEL_FILE);
+    return `${mtimeMs}:${size}`;
+  } catch {
+    return '';
+  }
 }
 
 export function saveUsersToExcel(users: AdminUserRecord[]): void {
@@ -243,6 +318,7 @@ export function saveUsersToExcel(users: AdminUserRecord[]): void {
     const workbook = xlsx.utils.book_new();
     xlsx.utils.book_append_sheet(workbook, worksheet, 'User Management');
     xlsx.writeFile(workbook, USERS_EXCEL_FILE);
+    excelStamp = readExcelStamp();
   } catch (err) {
     console.error('[Excel Storage] Error saving users to users.xlsx:', err);
   }
@@ -298,7 +374,7 @@ export async function initMySqlConnection(): Promise<boolean> {
 export function getDatabaseStatus() {
   return {
     isMySqlConnected,
-    mode: isMySqlConnected ? 'MySQL Relational Engine' : 'Encrypted Persistent Ledger (Atomic JSON)',
+    mode: isMySqlConnected ? 'MySQL reachable (records stored in JSON ledger)' : 'JSON ledger (atomic writes)',
     poolActive: !!mysqlPool
   };
 }
@@ -322,11 +398,16 @@ function loadDatabase(): DatabaseSchema {
         handouts: parsed.handouts || [],
         activities: parsed.activities || [],
         sessions: parsed.sessions || [],
-        files: parsed.files || []
+        files: parsed.files || [],
+        assignments: parsed.assignments || [],
+        forum: parsed.forum || [],
+        notes: parsed.notes || [],
+        schedule: parsed.schedule || null
       });
 
       // Synchronize with authoritative Excel spreadsheet users.xlsx
       if (fs.existsSync(USERS_EXCEL_FILE)) {
+        excelStamp = readExcelStamp();
         const excelUsers = loadUsersFromExcel();
         if (excelUsers.length > 0) {
           dbData.users = excelUsers;
@@ -377,7 +458,11 @@ function loadDatabase(): DatabaseSchema {
     handouts: [],
     activities: [],
     sessions: [],
-    files: []
+    files: [],
+    assignments: [],
+    forum: [],
+    notes: [],
+    schedule: null
   };
 
   if (fs.existsSync(USERS_EXCEL_FILE)) {
@@ -446,11 +531,23 @@ export function saveDatabase(): void {
     const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
     fs.writeFileSync(tempFile, JSON.stringify(currentDb, null, 2), 'utf-8');
     fs.renameSync(tempFile, DB_FILE);
-    // Also save Excel sheet
-    saveUsersToExcel(currentDb.users);
   } catch (err) {
     console.error('Failed to atomically persist database to disk:', err);
   }
+}
+
+/** Persists an account change to both the ledger and the authoritative workbook. */
+function saveUsers(): void {
+  saveUsersToExcel(currentDb.users);
+  saveDatabase();
+}
+
+function timeAgo(iso: string): string {
+  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!Number.isFinite(minutes) || minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
+  return `${Math.floor(minutes / 1440)}d ago`;
 }
 
 export const db = {
@@ -477,11 +574,13 @@ export const db = {
 
   // ================= USERS & AUTH =================
   getUsers(): AdminUserRecord[] {
-    // Sync with Excel if modified externally
-    if (fs.existsSync(USERS_EXCEL_FILE)) {
+    // Sync with Excel only when it was modified externally
+    const stamp = readExcelStamp();
+    if (stamp && stamp !== excelStamp) {
       const excelUsers = loadUsersFromExcel();
       if (excelUsers.length > 0) {
         currentDb.users = excelUsers;
+        excelStamp = stamp;
       }
     }
     return currentDb.users;
@@ -513,7 +612,7 @@ export const db = {
     user.passwordHash = bcrypt.hashSync(assignedPassword, 10);
 
     currentDb.users.unshift(user);
-    saveDatabase();
+    saveUsers();
     return { success: true };
   },
   verifyPassword(user: AdminUserRecord, plainPassword: string): boolean {
@@ -537,14 +636,19 @@ export const db = {
     const cleanPass = String(newPlainPassword).trim();
     user.allocatedPassword = cleanPass;
     user.passwordHash = bcrypt.hashSync(cleanPass, 10);
-    saveDatabase();
+    // A new password signs the user out everywhere.
+    currentDb.sessions = currentDb.sessions.filter((s) => s.userId !== user.id);
+    saveUsers();
     return true;
   },
   removeUser(id: string): boolean {
     const idx = currentDb.users.findIndex((u) => u.id.trim().toUpperCase() === id.trim().toUpperCase());
     if (idx !== -1) {
-      currentDb.users.splice(idx, 1);
-      saveDatabase();
+      const [removed] = currentDb.users.splice(idx, 1);
+      currentDb.sessions = currentDb.sessions.filter((s) => s.userId !== removed.id);
+      // Notes are private, so they must not pass to whoever is given this ID next.
+      currentDb.notes = currentDb.notes.filter((n) => n.userId !== removed.id);
+      saveUsers();
       return true;
     }
     return false;
@@ -646,8 +750,11 @@ export const db = {
       currentDb.submissions[existingIndex] = {
         ...currentDb.submissions[existingIndex],
         submittedAt: sub.submittedAt,
+        createdAt: sub.createdAt,
         fileUrl: sub.fileUrl || currentDb.submissions[existingIndex].fileUrl,
-        status: 'Pending'
+        answerText: sub.answerText || currentDb.submissions[existingIndex].answerText,
+        status: 'Pending',
+        score: null
       };
       saveDatabase();
       return { success: true, updated: true };
@@ -666,6 +773,52 @@ export const db = {
       saveDatabase();
     }
     return sub;
+  },
+
+  // ================= HOMEWORK, FORUM & TIMETABLE =================
+  getAssignments(): AssignmentRecord[] {
+    return currentDb.assignments;
+  },
+  addAssignment(assignment: AssignmentRecord): void {
+    currentDb.assignments.unshift(assignment);
+    saveDatabase();
+  },
+  getForum(): ForumThread[] {
+    return currentDb.forum;
+  },
+  addThread(thread: ForumThread): void {
+    currentDb.forum.unshift(thread);
+    saveDatabase();
+  },
+  addReply(threadId: string, reply: ForumReply): ForumThread | undefined {
+    const thread = currentDb.forum.find((t) => t.id === threadId);
+    if (thread) {
+      thread.replies.push(reply);
+      saveDatabase();
+    }
+    return thread;
+  },
+  getNotes(userId: string): NoteRecord[] {
+    return currentDb.notes.filter((n) => n.userId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  },
+  /** Adds a note, or replaces the one with the same id. */
+  saveNote(note: NoteRecord): void {
+    currentDb.notes = [note, ...currentDb.notes.filter((n) => n.id !== note.id)];
+    saveDatabase();
+  },
+  removeNote(userId: string, id: string): boolean {
+    const kept = currentDb.notes.filter((n) => n.id !== id || n.userId !== userId);
+    if (kept.length === currentDb.notes.length) return false;
+    currentDb.notes = kept;
+    saveDatabase();
+    return true;
+  },
+  getSchedule(): WeeklySchedule | null {
+    return currentDb.schedule;
+  },
+  setSchedule(schedule: WeeklySchedule | null): void {
+    currentDb.schedule = schedule;
+    saveDatabase();
   },
 
   // ================= ZERO-PAPER HANDOUTS =================
@@ -697,7 +850,7 @@ export const db = {
 
   // ================= ACTIVITY & AUDIT LOGS =================
   getActivities(limit = 10): AdminActivityRecord[] {
-    return currentDb.activities.slice(0, limit);
+    return currentDb.activities.slice(0, limit).map((a) => ({ ...a, timeAgo: timeAgo(a.timestamp) }));
   },
   logActivity(title: string, desc: string, icon = 'fa-solid fa-circle-check text-emerald-600 bg-emerald-50'): void {
     currentDb.activities.unshift({
@@ -714,8 +867,10 @@ export const db = {
 
   // ================= SESSIONS & ACCESS CONTROL =================
   createSession(userId: string, role: 'student' | 'teacher' | 'admin'): UserSession {
-    // Revoke any previous active session for this user to keep sessions clean
-    currentDb.sessions = currentDb.sessions.filter((s) => s.userId !== userId);
+    // Drop expired sessions, and keep each account to its five most recent devices.
+    const live = currentDb.sessions.filter((s) => new Date(s.expiresAt).getTime() > Date.now());
+    const own = live.filter((s) => s.userId === userId).slice(-4);
+    currentDb.sessions = live.filter((s) => s.userId !== userId || own.includes(s));
 
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();

@@ -6,7 +6,7 @@
 [![Frontend](https://img.shields.io/badge/Frontend-Vite%208%20%7C%20Tailwind%20CSS-6366f1?style=for-the-badge&logo=vite)](https://vitejs.dev/)
 [![Security](https://img.shields.io/badge/Auth-Session%20Tokens%20%26%20RBAC-f59e0b?style=for-the-badge&logo=auth0)](/)
 
-> **EcoEd** (also branded as **EcoClass**) is a zero-waste, production-ready educational management platform engineered to eliminate paper usage across schools and universities. It replaces physical textbooks, printed worksheets, attendance logs, rough books, and paper exam papers with an intuitive, real-time digital workstation backed by an atomic file-persisted datastore and role-based access control.
+> **EcoEd** (also branded as **EcoClass**) is an educational management platform built to eliminate paper usage across schools and universities. It replaces physical textbooks, printed worksheets, attendance logs, rough books, and paper exam papers with an intuitive, digital workstation backed by a file-based datastore and role-based access control.
 
 ---
 
@@ -14,60 +14,73 @@
 
 ### 🎓 1. Student Portal
 - **Interactive Classnotes**: Instant digital access across 9 core subjects (Telugu, Hindi, English, Mathematics, Chemistry, Physics, Biology, Social Studies, Computer Science).
-- **Digital Rough Notebooks**: Unlimited scratchpads with local auto-save, live editing, and zero paper waste.
+- **Digital Rough Notebooks**: Pen, fountain pen, highlighter and eraser on ruled, grid, dotted or blank pages. Notebooks are saved in the browser, per account, so they do not follow a student to another device.
+- **Writing Pad**: Typed notes for every subject. Telugu and Hindi are typed by sound (`amma` becomes అమ్మ, `namaste` becomes नमस्ते) or with on-screen letters, and Maths and Science notes have symbol keys. Notes save to the student's account as they type and can be printed or saved as PDF. The conversion runs in the browser (`src/ui/indic.ts`), so nothing is sent to a typing service.
+- **Exams**: Timed exam room with the question paper beside the answers, one attempt, and drafts kept if the page is closed.
+- **Assignments, Forum and Resources**: Hand in work with an attachment, see marks and comments, start discussions, and open handouts from teachers.
 - **Digital Textbook Reader**: Chapter outlines, structured curricula, and instant subject switcher.
-- **Daily Class Timetable**: 9:00 AM – 5:00 PM schedule with active period indicators and Monday–Saturday navigation.
-- **AI Academic Tutor & Copilot**: Homework assistance, derivation steps, and curriculum Q&A with server-side Gemini integration and academic heuristics fallback.
+- **Daily Class Timetable**: 9:00 AM – 5:00 PM schedule with Monday–Saturday navigation. Administrators can edit it.
+- **AI Academic Tutor & Copilot**: Homework assistance, derivation steps, and curriculum Q&A through Gemini or Groq. Without an API key it gives a small set of standard answers.
 
 ---
 
 ### 👨‍🏫 2. Faculty & Teacher Portal
-- **Submissions Hub**: Real-time evaluation table with search, course filtering, and status markers.
+- **Submissions Hub**: Table of handed-in work with search, course filtering, and status markers.
 - **Zero-Paper Handouts & Digital Uploads**: Upload documents (PDF, DOCX up to 15MB) to `/api/upload` and distribute worksheets digitally to student devices.
 - **Digital Attendance Roster**: Instant morning roll calls (`Present`, `Absent`, `Late`) and live attendance percentages.
 - **Paperless Exam Scheduler**: Publish timed examinations directly to student accounts.
-- **4-Criteria Rubric Grading Console**: 100-point rubric covering Understanding, Problem Solving, Logic, and Presentation.
+- **Homework, Live Slate and AI Lesson Copilot**: Set homework for a class, draw on a slate and share it as a handout, and draft lesson plans.
+- **4-Criteria Rubric Grading Console**: 100-point rubric covering Understanding, Problem Solving, Explanation, and Presentation.
 
 ---
 
-### 🏛️ 3. Institutional Admin Portal (Production-Grade)
-- **Authoritative Dashboard**: 6 real-time database metric cards (**Total Students**, **Total Teachers**, **Active Classes**, **Upcoming Exams**, **Pending Submissions**, **Today's Attendance**).
+### 🏛️ 3. Institutional Admin Portal
+- **Authoritative Dashboard**: 6 metric cards from the school records (**Total Students**, **Total Teachers**, **Active Classes**, **Upcoming Exams**, **Pending Submissions**, **Today's Attendance**).
 - **User Management**: Registered user directory with search, role filters, new credential onboarding, and deletion confirmation dialogs.
-- **Examination Lifecycle Management**: Clear workflows across **Scheduled**, **Published**, **Completed**, and **Results Registry**.
-- **Academic Management**: Live faculty course allocations derived directly from database records.
+- **Examination Lifecycle Management**: Clear workflows across **Scheduled**, **Open**, **Closed**, and **Results**.
+- **Academic Management**: Exams, work and average marks for each subject.
 - **Attendance & Assignments Audit**: Cohort-level daily verification logs.
 - **Website & Announcements**: Campus-wide and cohort-targeted circular dispatch.
-- **Eco Impact Analytics**: Dynamic mathematical forestry model calculating paper sheets saved, trees preserved, water conserved, and carbon avoided.
-- **Security & Settings**: Live server health inspection, persistent ledger status, and cryptographic audit log.
+- **Eco Impact Analytics**: Estimate of the paper, trees, water and carbon saved, worked out from the sheets each submission replaced.
+- **Security & Settings**: Server health, storage status, and a log of recent activity.
+
+---
+
+### ✨ Motion
+Animation uses the [Motion](https://motion.dev) library and lives in `src/ui/motion.ts`. It reacts when a section, dialog or menu is shown or hidden, so page code only toggles the `hidden` class. With "reduce motion" turned on in the operating system, movement is replaced by a short fade.
 
 ---
 
 ## 🗄️ Persistence & Storage Architecture
 
-EcoEd features a persistent file-backed database engine (`/src/db.ts`):
-- **Location**: `/data/database.json`
-- **Crash Resilience**: Atomic writes via temporary staging file (`.tmp`) and atomic file replacement (`fs.renameSync`) with immediate disk sync (`fs.fsyncSync`).
+EcoEd features a persistent file-backed database engine (`src/db.ts`):
+- **Location**: `data/database.json` for records and `data/users.xlsx` for accounts. Set `ECOED_DATA_DIR` to keep them somewhere else.
+- **Crash Resilience**: Each save is written to a temporary file and then swapped in with `fs.renameSync`.
+- **MySQL**: If the `DB_*` variables are set the server connects and reports the status, but records are not stored there.
 - **Data Collections**:
   - `users`: Institutional credentials, roles, departments, statuses.
   - `exams`: Scheduled, published, and archived assessments.
   - `announcements`: Campus circulars with audience and priority markers.
   - `attendance`: Date-stamped cohort attendance records.
-  - `submissions`: Homework assignments and evaluated rubrics.
-  - `activities`: Audit log entries.
+  - `submissions`: Handed-in homework, exam answers and marks.
+  - `assignments`, `handouts`, `forum`, `notes`, `schedule`: Homework set by teachers, shared documents, discussions, Writing Pad notes (private to their writer), and the edited timetable.
+  - `activities`: Recent activity entries.
   - `sessions`: Tokenized authentication sessions with TTL and revocation.
-  - `files`: Uploaded digital worksheets and course handouts stored in `/data/uploads/`.
+  - `files`: Uploaded digital worksheets and course handouts stored in `data/uploads/`.
+
+> **Before using real accounts:** passwords are stored as plain text in `data/users.xlsx` and `data/database.json`, and both files are committed to this repository. Hash the passwords, replace the existing ones, and take the `data/` folder out of version control first.
 
 ---
 
 ## 🛡️ Authentication & Authorization (RBAC)
 
-- **Session Tokens**: Crytographically generated 256-bit hexadecimal bearer tokens issued upon authentication.
+- **Session Tokens**: Cryptographically generated 256-bit tokens, valid for 7 days, for up to five devices per account.
 - **Endpoints**:
   - `POST /api/auth/login`: Issues session token and institutional user profile.
   - `GET /api/auth/me`: Validates active session and returns user identity.
   - `POST /api/auth/logout`: Revokes session token immediately.
 - **Middleware**:
-  - `authenticateUser`: Inspects `Authorization: Bearer <token>` header.
+  - `authenticateUser`: Reads the `Authorization: Bearer <token>` header. A same-site, HTTP-only cookie is accepted for GET requests only, so documents can open in a new tab.
   - `requireAuth`: Guards authenticated endpoints.
   - `requireAdmin`: Enforces Institutional Administrator privileges on user management, exam publishing, and circular creation.
 - **Rate Limiting**: Sliding window rate limiter guarding `/api/auth/login` and `/api/chat` against abuse.
@@ -93,14 +106,15 @@ Copy the template environment file:
 cp .env.example .env
 ```
 
-Available variables in `.env`:
-```env
-PORT=3000
-NODE_ENV=development
-GEMINI_API_KEY=your_gemini_api_key_here
-GROQ_API_KEY=your_groq_api_key_here
-SESSION_SECRET=your_secure_session_secret
-```
+Every variable is optional:
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | Port to listen on. Default `3000`. |
+| `NODE_ENV` | `production` serves the built files from `dist/`. |
+| `GEMINI_API_KEY`, `GROQ_API_KEY` | Turn on the AI tutor and lesson copilot. Gemini is tried first. |
+| `ECOED_DATA_DIR` | Folder for records, accounts and uploads. Default `data`. |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` | MySQL connection check. Records are not stored there. |
 
 ### 3. Development
 ```bash
@@ -116,17 +130,19 @@ npm run build
 # Start production server
 npm run start
 ```
-The server binds to `0.0.0.0:3000`, serves pre-compiled static assets from `dist/`, and handles OS signals (`SIGTERM`, `SIGINT`) with graceful shutdown and atomic database flushing.
+The server binds to `0.0.0.0:3000`, serves the built files from `dist/`, and shuts down cleanly on `SIGTERM` and `SIGINT`.
 
 ---
 
-## 🔑 Registered Credentials
+## 🔑 Demo Accounts
 
-| Role | Institutional Email / ID | Password | Access Highlights |
-|---|---|---|---|
-| **Student** | `student.reddy@ecoclass.edu` (`STU-2026-8819`) | Any 6+ characters | Digital Notebooks, Timetable, Textbooks, AI Tutor |
-| **Faculty** | `marcus.vance@ecoclass.edu` (`FAC-2026-0412`) | Any 6+ characters | Submissions Hub, Handouts, Roll Call, Rubric Grading |
-| **Administrator** | `admin.root@ecoclass.edu` (`ADM-2026-0008`) | Any 6+ characters | Institutional Dashboard, User Roster, Exam Publishing, Security |
+Every demo account uses the password `Paperless2026!`. Sign in with the email or the ID.
+
+| Role | Email | ID |
+|---|---|---|
+| **Student** | `srikanth.reddy@ecoclass.edu` | `STU-2026-8819` |
+| **Faculty** | `dr.vance@faculty.ecoclass.edu` | `FAC-2026-0412` |
+| **Administrator** | `admin.root@ecoclass.edu` | `ADM-2026-0008` |
 
 ---
 

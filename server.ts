@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,10 @@ import {
   type AdminAttendanceRecord,
   type AdminSubmissionRecord,
   type HandoutRecord,
-  type UploadedFileRecord
+  type UploadedFileRecord,
+  type AssignmentRecord,
+  type NoteRecord, type ForumThread,
+  type SchedulePeriod
 } from './src/db.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,11 +28,26 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const isProd = process.env.NODE_ENV === 'production';
+const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
 
-// Support JSON payloads and digital document attachments (up to 15MB)
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const SESSION_COOKIE = 'ecoed_session';
+const SHEETS_PER_SUBMISSION = 25;
+// Only formats that cannot execute script when a browser opens them.
+const UPLOAD_TYPES: Record<string, string> = {
+  '.pdf': 'application/pdf', '.txt': 'text/plain', '.md': 'text/plain',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
+
+// Base64 inflates a 15MB document to about 20MB, so uploads get their own body limit.
+app.use('/api/upload', express.json({ limit: '21mb' }));
+app.use(express.json({ limit: '1mb' }));
 
 // Lightweight in-memory rate limiting map (IP -> timestamps)
 const rateLimitBuckets = new Map<string, number[]>();
@@ -60,18 +79,22 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
-function authenticateUser(req: AuthenticatedRequest, _res: Response, next: NextFunction): void {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    next();
-    return;
-  }
+function readToken(req: Request): string | null {
+  const header = req.headers.authorization;
+  if (header?.startsWith('Bearer ')) return header.slice(7);
+  // Links, downloads and the PDF viewer cannot send headers. The cookie is
+  // honoured for reads only, so it can never be used to forge a change.
+  if (req.method !== 'GET') return null;
+  const pair = (req.headers.cookie || '').split('; ').find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  return pair ? pair.slice(SESSION_COOKIE.length + 1) : null;
+}
 
-  const token = authHeader.split(' ')[1];
-  const session = db.validateSession(token);
+function authenticateUser(req: AuthenticatedRequest, _res: Response, next: NextFunction): void {
+  const token = readToken(req);
+  const session = token ? db.validateSession(token) : null;
   if (session) {
     const user = db.getUserById(session.userId);
-    if (user) {
+    if (user && user.status !== 'Suspended') {
       req.user = {
         id: user.id,
         name: user.name,
@@ -112,6 +135,55 @@ function requireTeacherOrAdmin(req: AuthenticatedRequest, res: Response, next: N
 }
 
 // -------------------------------------------------------------------------
+// SHARED RECORD HELPERS
+// -------------------------------------------------------------------------
+const average = (values: number[]): number =>
+  Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 10) / 10;
+
+function letterGrade(score: number): string {
+  if (score >= 90) return 'A+';
+  if (score >= 80) return 'A';
+  if (score >= 70) return 'B';
+  if (score >= 60) return 'C';
+  return score >= 40 ? 'D' : 'F';
+}
+
+function shortSubject(subject: string): string {
+  const aliases: Record<string, string> = {
+    mathematics: 'Maths', 'computer science': 'Computer', 'social studies': 'Social'
+  };
+  return aliases[subject.trim().toLowerCase()] || subject.trim();
+}
+
+function submissionTime(sub: AdminSubmissionRecord): number {
+  return Date.parse(sub.createdAt || sub.submittedAt) || 0;
+}
+
+/** Departments read "Grade 11-A (Computer Science)". Free-text departments see every class. */
+function isForClass(dept: string, classGrade: string): boolean {
+  if (!/^grade\s*\d/i.test(dept) || !/^grade\s*\d/i.test(classGrade)) return true;
+  const own = dept.split('(')[0].trim().toLowerCase();
+  const target = classGrade.split('(')[0].trim().toLowerCase();
+  // "Grade 11" reaches every section of the grade; "Grade 11-A" reaches only that one.
+  return own === target || own.startsWith(`${target}-`);
+}
+
+/** Drops links to documents that are not on disk, so the UI never offers a dead download. */
+function withLiveFile<T extends { fileUrl?: string }>(record: T): T {
+  if (!record.fileUrl) return record;
+  const stored = path.resolve(db.getUploadsDir(), path.basename(record.fileUrl));
+  return fs.existsSync(stored) ? record : { ...record, fileUrl: undefined };
+}
+
+/** Only links to our own upload store are accepted from clients. */
+function cleanFileUrl(url: unknown): string | undefined {
+  return typeof url === 'string' && /^\/api\/files\/[\w.-]+$/.test(url) ? url : undefined;
+}
+
+const today = (): string => new Date().toLocaleDateString('en-CA');
+const newId = (prefix: string): string => `${prefix}_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+
+// -------------------------------------------------------------------------
 // AUTHENTICATION ROUTES (SECURE BCRYPT VERIFICATION)
 // -------------------------------------------------------------------------
 app.post('/api/auth/login', (req: Request, res: Response): void => {
@@ -138,20 +210,27 @@ app.post('/api/auth/login', (req: Request, res: Response): void => {
   }
 
   if (!user) {
-    res.status(401).json({ error: 'No registered user found for this Gmail / ID in the User Management Excel sheet.' });
+    res.status(401).json({ error: 'Incorrect ID, email or password.' });
     return;
   }
 
   // Strict verification of password allocated in admin access
   const isValidPassword = db.verifyPassword(user, String(password));
   if (!isValidPassword) {
-    res.status(401).json({ error: 'Invalid password. Password does not match the allocated password in Admin Access.' });
+    res.status(401).json({ error: 'Incorrect ID, email or password.' });
+    return;
+  }
+  if (user.status === 'Suspended') {
+    res.status(403).json({ error: 'This account is suspended. Please contact your administrator.' });
     return;
   }
 
   const session = db.createSession(user.id, user.role);
-  db.logActivity('User Session Started', `${user.name} (${user.id}) signed in under SSL encryption.`, 'fa-solid fa-key text-emerald-600 bg-emerald-50');
+  db.logActivity('User Session Started', `${user.name} (${user.id}) signed in.`, 'fa-solid fa-key text-emerald-600 bg-emerald-50');
 
+  res.cookie(SESSION_COOKIE, session.token, {
+    httpOnly: true, sameSite: 'strict', secure: req.secure, expires: new Date(session.expiresAt)
+  });
   res.json({
     token: session.token,
     user: {
@@ -178,18 +257,35 @@ app.get('/api/auth/me', (req: AuthenticatedRequest, res: Response): void => {
 });
 
 app.post('/api/auth/logout', (req: Request, res: Response): void => {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.split(' ')[1];
-    db.revokeSession(token);
+  const token = readToken(req);
+  if (token) db.revokeSession(token);
+  res.clearCookie(SESSION_COOKIE);
+  res.json({ success: true });
+});
+
+// Passwords are allocated by administrators, so a reset is a request in their activity feed.
+app.post('/api/auth/forgot-password', (req: Request, res: Response): void => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email) {
+    res.status(400).json({ error: 'Please enter your registered email or ID.' });
+    return;
   }
+  if (!checkRateLimit(`reset_ip_${req.ip}`, 10, 60 * 60 * 1000)) {
+    res.status(429).json({ error: 'Too many reset requests. Please try again later.' });
+    return;
+  }
+  const user = db.getUserByEmail(email) || db.getUserById(email);
+  if (user && checkRateLimit(`reset_${user.id}`, 1, 60 * 60 * 1000)) {
+    db.logActivity('Password Reset Requested', `${user.name} (${user.id}) needs a new allocated password.`, 'fa-solid fa-key text-amber-600 bg-amber-50');
+  }
+  // Same answer either way, so this cannot be used to discover accounts.
   res.json({ success: true });
 });
 
 // -------------------------------------------------------------------------
 // SERVER-SIDE AI ASSISTANT ROUTE (RATE-LIMITED & SECURED)
 // -------------------------------------------------------------------------
-app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
+app.post('/api/chat', requireAuth, async (req: Request, res: Response): Promise<void> => {
   try {
     const ip = req.ip || 'unknown';
     if (!checkRateLimit(`chat_${ip}`, 30, 60 * 1000)) {
@@ -240,7 +336,7 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
         },
         body: JSON.stringify({
           model: 'llama-3.3-70b-versatile',
-          messages,
+          messages: [{ role: 'system', content: systemInstruction }, ...userMessages],
           temperature: 0.7,
           max_tokens: 1024
         })
@@ -282,16 +378,15 @@ Assessment Rubric: Understanding (25%), Problem Solving (25%), Explanation (25%)
 3. Spaced Repetition: Revisit chapters at 1-day, 3-day, and 7-day intervals.
 4. Digital Submissions: Verify all pending coursework signatures prior to the examination window.`;
     } else {
-      cannedReply = `Greetings! As your EcoClass Paperless Tutor, I'm here to assist with your coursework, chapter explanations, assignments, and exam revision across all your subjects.
+      cannedReply = `I can't answer that one yet: no AI provider is connected to this portal. An administrator can add GEMINI_API_KEY or GROQ_API_KEY to the .env file and restart the server.
 
-Feel free to ask me to:
-• Explain a complex concept or formula
-• Generate a personalized study schedule
-• Summarize notes for your upcoming tests
-• Provide tips on organizing your paperless notebooks`;
+Until then I can still give you:
+• A daily study schedule
+• A 50-minute lesson plan outline
+• Exam revision tips`;
     }
 
-    res.json({ reply: cannedReply });
+    res.json({ reply: cannedReply, offline: true });
   } catch (error: unknown) {
     console.error('Error in /api/chat:', error);
     res.status(500).json({ error: 'Failed to process AI chat request' });
@@ -301,34 +396,41 @@ Feel free to ask me to:
 // -------------------------------------------------------------------------
 // DIGITAL DOCUMENT UPLOAD & ATTACHMENT SERVICES (REQUIREMENT #10)
 // -------------------------------------------------------------------------
-app.post('/api/upload', (req: AuthenticatedRequest, res: Response): void => {
+app.post('/api/upload', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
   try {
-    const { filename, fileData, mimeType } = req.body;
+    const { filename, fileData } = req.body;
     if (!filename || !fileData) {
       res.status(400).json({ error: 'Filename and fileData (base64) are required' });
       return;
     }
 
     // Sanitize filename and create unique stored name
-    const ext = path.extname(filename) || '.bin';
-    const safeName = path.basename(filename, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const ext = path.extname(String(filename)).toLowerCase();
+    if (!UPLOAD_TYPES[ext]) {
+      res.status(415).json({ error: 'That file type is not supported. Use PDF, Word, PowerPoint, Excel, text or an image.' });
+      return;
+    }
+    const safeName = path.basename(String(filename), path.extname(String(filename))).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
     const storedName = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}_${safeName}${ext}`;
     const targetPath = path.resolve(db.getUploadsDir(), storedName);
 
     // Decode base64
-    const base64Data = fileData.replace(/^data:([A-Za-z-+\/]+);base64,/, '');
-    const buffer = Buffer.from(base64Data, 'base64');
+    const buffer = Buffer.from(String(fileData).replace(/^data:[^,]*,/, ''), 'base64');
+    if (buffer.length === 0 || buffer.length > MAX_UPLOAD_BYTES) {
+      res.status(413).json({ error: 'Documents must be between 1 byte and 15MB.' });
+      return;
+    }
 
     fs.writeFileSync(targetPath, buffer);
 
     const fileRecord: UploadedFileRecord = {
-      id: 'file_' + Date.now(),
+      id: newId('file'),
       originalName: String(filename),
       storedFilename: storedName,
-      mimeType: String(mimeType || 'application/octet-stream'),
+      mimeType: UPLOAD_TYPES[ext],
       size: buffer.length,
       uploadedAt: new Date().toISOString(),
-      uploadedBy: req.user ? req.user.id : 'Guest'
+      uploadedBy: req.user!.id
     };
 
     db.addFile(fileRecord);
@@ -345,7 +447,7 @@ app.post('/api/upload', (req: AuthenticatedRequest, res: Response): void => {
   }
 });
 
-app.get('/api/files/:filename', (req: Request, res: Response): void => {
+app.get('/api/files/:filename', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
   const safeFilename = path.basename(req.params.filename);
   const filePath = path.resolve(db.getUploadsDir(), safeFilename);
 
@@ -354,6 +456,21 @@ app.get('/api/files/:filename', (req: Request, res: Response): void => {
     return;
   }
 
+  if (req.user!.role === 'student') {
+    const url = `/api/files/${safeFilename}`;
+    const papers = db.getExams().filter((e) => e.pdfUrl === url);
+    const owners = db.getSubmissions().filter((s) => s.fileUrl === url);
+    if (papers.length > 0 && papers.every((e) => e.status === 'Scheduled')) {
+      res.status(403).json({ error: 'This question paper has not been released yet.' });
+      return;
+    }
+    if (owners.length > 0 && owners.every((s) => s.studentId !== req.user!.id)) {
+      res.status(403).json({ error: 'This document belongs to another student.' });
+      return;
+    }
+  }
+
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.sendFile(filePath);
 });
 
@@ -362,7 +479,7 @@ app.get('/api/files/:filename', (req: Request, res: Response): void => {
 // -------------------------------------------------------------------------
 
 // Dashboard Summary Stats
-app.get('/api/admin/dashboard', (_req: Request, res: Response) => {
+app.get('/api/admin/dashboard', requireTeacherOrAdmin, (_req: Request, res: Response) => {
   const users = db.getUsers();
   const exams = db.getExams();
   const attendance = db.getAttendance();
@@ -384,7 +501,7 @@ app.get('/api/admin/dashboard', (_req: Request, res: Response) => {
   const completedExams = exams.filter((e) => e.status === 'Completed');
   const pendingSubs = submissions.filter((s) => s.status === 'Pending').length;
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = today();
   const todayAttendance = attendance.filter((a) => a.date === todayStr);
 
   let attendanceRateDisplay = 'No records';
@@ -428,184 +545,94 @@ app.get('/api/admin/dashboard', (_req: Request, res: Response) => {
   });
 });
 
-// Student Analytics Dashboard API
-app.get('/api/student/dashboard', (req: AuthenticatedRequest, res: Response) => {
-  const studentId = req.user?.id || 'STU-2026-8819';
-  const student = db.getUserById(studentId) || db.getUserById('STU-2026-8819');
-  const allSubmissions = db.getSubmissions();
-  const allAttendance = db.getAttendance();
-  const allExams = db.getExams();
-  const allHandouts = db.getHandouts();
+// Student Analytics Dashboard API: every figure is derived from the signed-in student's records
+// Audit log shown under Security & Settings
+app.get('/api/admin/activities', requireAdmin, (_req: Request, res: Response) => {
+  res.json({ activities: db.getActivities(100) });
+});
 
-  // Student's submissions
-  const studentSubs = allSubmissions.filter((s) => s.studentId === studentId);
-  const gradedSubs = studentSubs.filter((s) => s.status === 'Graded' && s.score !== undefined && s.score !== null);
+app.get('/api/student/dashboard', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  // Staff previewing the student workspace may name a student; students only ever see themselves.
+  const requested = req.user!.role === 'student' ? req.user!.id : String(req.query.studentId || '');
+  const student = requested
+    ? db.getUserById(requested)
+    : db.getUsers().find((u) => u.role === 'student');
+  if (!student) {
+    res.status(404).json({ error: 'Student record not found' });
+    return;
+  }
 
-  // Subject marks column dataset
-  const subjectMarks = [
-    { subject: 'Maths', score: 94, max: 100, grade: 'A+', trend: '+4%', color: 'from-cyan-500 to-blue-600' },
-    { subject: 'Computer', score: 96, max: 100, grade: 'A+', trend: '+6%', color: 'from-blue-500 to-indigo-600' },
-    { subject: 'Physics', score: 90, max: 100, grade: 'A', trend: '+2%', color: 'from-fuchsia-500 to-purple-600' },
-    { subject: 'English', score: 92, max: 100, grade: 'A', trend: '+1%', color: 'from-emerald-500 to-teal-600' },
-    { subject: 'Chemistry', score: 88, max: 100, grade: 'A-', trend: '+3%', color: 'from-rose-500 to-pink-600' },
-    { subject: 'Social', score: 89, max: 100, grade: 'A-', trend: '+0%', color: 'from-amber-500 to-orange-600' }
-  ];
+  const submissions = db.getSubmissions().filter((s) => s.studentId === student.id);
+  const graded = submissions
+    .filter((s) => s.status === 'Graded' && typeof s.score === 'number')
+    .sort((x, y) => submissionTime(x) - submissionTime(y));
 
-  // Dynamic override from student's graded submissions if available
-  gradedSubs.forEach((sub) => {
-    const match = subjectMarks.find((s) => sub.subject.toLowerCase().includes(s.subject.toLowerCase()));
-    if (match && sub.score) {
-      match.score = sub.score;
-      match.grade = sub.score >= 90 ? 'A+' : sub.score >= 80 ? 'A' : 'B+';
-    }
+  const bySubject = new Map<string, number[]>();
+  const byMonth = new Map<string, number[]>();
+  for (const sub of graded) {
+    const subject = shortSubject(sub.subject);
+    bySubject.set(subject, [...(bySubject.get(subject) || []), sub.score!]);
+    const month = new Date(submissionTime(sub)).toISOString().slice(0, 7);
+    byMonth.set(month, [...(byMonth.get(month) || []), sub.score!]);
+  }
+
+  const subjectMarks = [...bySubject].map(([subject, scores]) => {
+    const change = scores.length > 1 ? scores[scores.length - 1] - scores[scores.length - 2] : null;
+    const score = average(scores);
+    return { subject, score, max: 100, grade: letterGrade(score), change };
   });
 
-  const overallAvg = Math.round(subjectMarks.reduce((acc, curr) => acc + curr.score, 0) / subjectMarks.length);
+  const monthlyTrends = [...byMonth].slice(-6).map(([month, scores]) => ({
+    month: new Date(`${month}-15`).toLocaleDateString('en-US', { month: 'short' }),
+    score: average(scores)
+  }));
 
-  // Monthly test progression trend points (for analytics graph)
-  const monthlyTrends = [
-    { month: 'Nov', score: 84 },
-    { month: 'Dec', score: 86 },
-    { month: 'Jan', score: 89 },
-    { month: 'Feb', score: 91 },
-    { month: 'Mar', score: 93 },
-    { month: 'Apr', score: overallAvg }
-  ];
+  const attendance = db.getAttendance().filter((r) => r.studentId === student.id);
+  const lateDays = attendance.filter((r) => r.status === 'Late').length;
+  const absentDays = attendance.filter((r) => r.status === 'Absent').length;
+  const attendedDays = attendance.length - absentDays;
 
-  // Attendance metrics for student
-  const studentAttRecords = allAttendance.filter((a) => a.studentId === studentId);
-  const presentDays = studentAttRecords.filter((a) => a.status === 'Present').length;
-  const lateDays = studentAttRecords.filter((a) => a.status === 'Late').length;
-  const totalDays = studentAttRecords.length >= 20 ? studentAttRecords.length : 24;
-  const effectivePresent = studentAttRecords.length >= 20 ? (presentDays + lateDays) : 23;
-  const attendanceRate = Math.round((effectivePresent / totalDays) * 100);
-
-  // Today's classes schedule ("Until this class" timeline)
-  const todayClasses = [
-    {
-      period: 'Period 1',
-      time: '08:30 - 10:00 AM',
-      subject: 'Mathematics',
-      topic: 'Linear Algebra & Vector Subspaces',
-      room: 'Room 302',
-      teacher: 'Dr. Marcus Vance',
-      status: 'Completed',
-      notesSaved: '3 Pages digital notes'
-    },
-    {
-      period: 'Period 2',
-      time: '10:15 - 11:45 AM',
-      subject: 'Physics',
-      topic: 'Thermodynamics & Carnot Cycle Efficiency',
-      room: 'Room 204',
-      teacher: 'Dr. Marcus Vance',
-      status: 'Completed',
-      notesSaved: 'Worksheet completed'
-    },
-    {
-      period: 'Period 3',
-      time: '12:30 - 02:00 PM',
-      subject: 'Computer Science',
-      topic: 'Graph Theory & Algorithmic Recursion',
-      room: 'Computing Lab 4B',
-      teacher: 'Prof. David Clark',
-      status: 'Now',
-      notesSaved: 'Interactive IDE active'
-    },
-    {
-      period: 'Period 4',
-      time: '02:15 - 03:45 PM',
-      subject: 'Chemistry',
-      topic: 'Molecular Orbital Theory & Hybridization',
-      room: 'Room 108',
-      teacher: 'Dr. Sarah Connor',
-      status: 'Upcoming',
-      notesSaved: 'Handout pre-loaded'
-    },
-    {
-      period: 'Period 5',
-      time: '04:00 - 05:00 PM',
-      subject: 'English',
-      topic: 'Paperless Essay Critique & Peer Review',
-      room: 'Room 201',
-      teacher: 'Ms. Emily Bronte',
-      status: 'Upcoming',
-      notesSaved: 'Digital submission due'
-    }
-  ];
-
-  // Homework queue
-  const homeworkQueue = [
-    {
-      id: 'hw_1',
-      title: 'Vector Calculus Problem Set 4',
-      subject: 'Maths',
-      dueDate: 'Tomorrow, 11:59 PM',
-      urgency: 'Due Soon',
-      status: 'Pending',
-      sheetsSaved: 18
-    },
-    {
-      id: 'hw_2',
-      title: 'Thermodynamic Gas Cycles Derivation',
-      subject: 'Physics',
-      dueDate: 'In 3 Days',
-      urgency: 'Normal',
-      status: 'Pending',
-      sheetsSaved: 24
-    },
-    {
-      id: 'hw_3',
-      title: 'Linear Transformations & Matrices',
-      subject: 'Maths',
-      dueDate: 'Submitted Apr 16',
-      urgency: 'Graded',
-      status: 'Graded',
-      score: 94,
-      sheetsSaved: 20
-    },
-    {
-      id: 'hw_4',
-      title: 'Advanced Quantum Circuits Synthesis',
-      subject: 'Computer',
-      dueDate: 'Submitted Nov 9',
-      urgency: 'Graded',
-      status: 'Graded',
-      score: 96,
-      sheetsSaved: 32
-    }
-  ];
+  const submittedTitles = new Set(submissions.map((s) => s.assignmentTitle.trim().toLowerCase()));
+  const pending = db
+    .getAssignments()
+    .filter((h) => isForClass(student.dept, h.classGrade) && !submittedTitles.has(h.title.trim().toLowerCase()))
+    .sort((x, y) => x.dueDate.localeCompare(y.dueDate))
+    .map((h) => ({ ...h, status: 'Pending' }));
+  const returned = [...graded].reverse().slice(0, 3).map((g) => ({
+    id: g.id, title: g.assignmentTitle, subject: g.subject, status: 'Graded', score: g.score,
+    feedback: g.feedback, dueDate: g.submittedAt, sheetsSaved: SHEETS_PER_SUBMISSION
+  }));
 
   res.json({
-    student: {
-      id: student?.id || studentId,
-      name: student?.name || 'Srikanth Reddy',
-      dept: student?.dept || 'Grade 11-A (Computer Science)',
-      email: student?.email || 'srikanth.reddy@ecoclass.edu'
-    },
-    overallAverage: overallAvg,
-    attendanceRate,
-    effectivePresent,
-    totalDays,
+    student: { id: student.id, name: student.name, dept: student.dept, email: student.email },
+    overallAverage: graded.length ? average(graded.map((g) => g.score!)) : null,
+    overallGrade: graded.length ? letterGrade(average(graded.map((g) => g.score!))) : null,
+    attendanceRate: attendance.length ? Math.round((attendedDays / attendance.length) * 100) : null,
+    attendedDays, lateDays, absentDays,
+    totalDays: attendance.length,
     subjectMarks,
     monthlyTrends,
-    todayClasses,
-    homeworkQueue,
-    upcomingExamsCount: allExams.filter((e) => e.status !== 'Completed').length,
-    materialsCount: allHandouts.length,
-    paperSavedSheets: 1420,
-    treesProtected: 0.17
+    homeworkQueue: [...pending, ...returned],
+    awaitingGrade: submissions.filter((s) => s.status === 'Pending').length,
+    announcements: announcementsFor('student').slice(0, 3),
+    paperSavedSheets: submissions.length * SHEETS_PER_SUBMISSION
   });
 });
 
 // Users Management (Stored in authoritative Excel sheet data/users.xlsx)
-app.get('/api/admin/users', (_req: Request, res: Response) => {
+app.get('/api/admin/users', requireAdmin, (_req: Request, res: Response) => {
   const users = db.getUsers();
   res.json({ users, total: users.length, excelPath: 'data/users.xlsx' });
 });
 
+// Names only, for taking attendance. Credentials stay behind the admin route above.
+app.get('/api/roster', requireTeacherOrAdmin, (_req: Request, res: Response) => {
+  const students = db.getUsers().filter((u) => u.role === 'student');
+  res.json({ students: students.map(({ id, name, dept }) => ({ id, name, dept })) });
+});
+
 // Download authoritative User Management Excel sheet
-app.get('/api/admin/users/excel/download', (_req: Request, res: Response): void => {
+app.get('/api/admin/users/excel/download', requireAdmin, (_req: Request, res: Response): void => {
   const excelPath = db.getUsersExcelPath();
   if (!fs.existsSync(excelPath)) {
     db.saveUsersExcel();
@@ -643,6 +670,10 @@ app.post('/api/admin/users', requireAdmin, (req: Request, res: Response): void =
     teacher: 'Faculty',
     admin: 'Administrator'
   };
+  if (!Object.hasOwn(roleLabels, role)) {
+    res.status(400).json({ error: 'Role must be student, teacher or admin' });
+    return;
+  }
   const allocatedPass = String(password || 'Paperless2026!').trim();
   const newUser: AdminUserRecord = {
     id: String(id).trim(),
@@ -653,7 +684,7 @@ app.post('/api/admin/users', requireAdmin, (req: Request, res: Response): void =
     email: String(email).trim().toLowerCase(),
     allocatedPassword: allocatedPass,
     status: 'Active',
-    joined: 'Just now'
+    joined: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
   };
 
   const result = db.addUser(newUser, allocatedPass);
@@ -666,8 +697,12 @@ app.post('/api/admin/users', requireAdmin, (req: Request, res: Response): void =
   res.status(201).json({ user: newUser, total: db.getUsers().length });
 });
 
-app.delete('/api/admin/users/:id', requireAdmin, (req: Request, res: Response): void => {
+app.delete('/api/admin/users/:id', requireAdmin, (req: AuthenticatedRequest, res: Response): void => {
   const { id } = req.params;
+  if (id.toUpperCase() === req.user!.id.toUpperCase()) {
+    res.status(400).json({ error: 'You cannot revoke your own account while signed in.' });
+    return;
+  }
   const user = db.getUserById(id);
   const success = db.removeUser(id);
   if (!success) {
@@ -679,9 +714,56 @@ app.delete('/api/admin/users/:id', requireAdmin, (req: Request, res: Response): 
 });
 
 // Exams Management
-app.get('/api/admin/exams', (_req: Request, res: Response) => {
-  const exams = db.getExams();
+app.get('/api/admin/exams', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  if (user.role !== 'student') {
+    const exams = db.getExams();
+    res.json({ exams, total: exams.length });
+    return;
+  }
+  const mine = db.getSubmissions().filter((s) => s.studentId === user.id && s.examId);
+  const exams = db
+    .getExams()
+    .filter((e) => isForClass(user.dept, e.classGrade))
+    .map((e) => {
+      const attempt = mine.find((s) => s.examId === e.id);
+      // The question paper stays sealed until the exam is published.
+      const paper = e.status === 'Scheduled' ? { pdfUrl: undefined, pdfName: undefined } : {};
+      return { ...e, ...paper, attempt: attempt && { status: attempt.status, score: attempt.score } };
+    });
   res.json({ exams, total: exams.length });
+});
+
+// A student hands in an answer sheet: one attempt, only while the exam is open.
+app.post('/api/exams/:id/submit', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  const user = req.user!;
+  const exam = db.getExamById(req.params.id);
+  if (user.role !== 'student') {
+    res.status(403).json({ error: 'Only students can submit an answer sheet.' });
+    return;
+  }
+  if (!exam || !isForClass(user.dept, exam.classGrade)) {
+    res.status(404).json({ error: 'Exam not found' });
+    return;
+  }
+  if (exam.status !== 'Published') {
+    res.status(409).json({ error: 'This exam is not open for submissions.' });
+    return;
+  }
+  if (db.getSubmissions().some((s) => s.examId === exam.id && s.studentId === user.id)) {
+    res.status(409).json({ error: 'You have already submitted this exam.' });
+    return;
+  }
+  const answerText = String(req.body.answerText || '').trim().slice(0, 50000);
+  const fileUrl = cleanFileUrl(req.body.fileUrl);
+  if (!answerText && !fileUrl) {
+    res.status(400).json({ error: 'Write an answer or attach a file before submitting.' });
+    return;
+  }
+  const submission = createSubmission(user, `Exam: ${exam.title}`, exam.subject, { fileUrl, answerText, examId: exam.id });
+  db.addSubmission(submission);
+  db.logActivity('Exam Submitted', `${user.name} submitted "${exam.title}".`, 'fa-solid fa-pen-nib text-emerald-600 bg-emerald-50');
+  res.status(201).json({ success: true, submission });
 });
 
 app.post('/api/admin/exams', requireTeacherOrAdmin, (req: Request, res: Response): void => {
@@ -691,7 +773,7 @@ app.post('/api/admin/exams', requireTeacherOrAdmin, (req: Request, res: Response
     return;
   }
   const newExam: AdminExamRecord = {
-    id: 'ex_' + Date.now(),
+    id: newId('ex'),
     title: String(title).trim(),
     subject: String(subject).trim(),
     classGrade: String(classGrade).trim(),
@@ -701,7 +783,7 @@ app.post('/api/admin/exams', requireTeacherOrAdmin, (req: Request, res: Response
     status: 'Scheduled',
     totalMarks: Number(totalMarks) || 100,
     passingMarks: Number(passingMarks) || 40,
-    pdfUrl: pdfUrl ? String(pdfUrl) : undefined,
+    pdfUrl: cleanFileUrl(pdfUrl),
     pdfName: pdfName ? String(pdfName) : undefined,
     createdAt: new Date().toISOString()
   };
@@ -719,12 +801,12 @@ app.post('/api/admin/exams', requireTeacherOrAdmin, (req: Request, res: Response
 app.patch('/api/admin/exams/:id/pdf', requireTeacherOrAdmin, (req: Request, res: Response): void => {
   const { id } = req.params;
   const { pdfUrl, pdfName } = req.body;
-  const exam = db.updateExamPdf(id, pdfUrl ? String(pdfUrl) : undefined, pdfName ? String(pdfName) : undefined);
+  const exam = db.updateExamPdf(id, cleanFileUrl(pdfUrl), pdfName ? String(pdfName) : undefined);
   if (!exam) {
     res.status(404).json({ error: 'Exam not found' });
     return;
   }
-  db.logActivity('Question Paper Attached', `Question paper PDF shared for assessment "${exam.title}".`, 'fa-solid fa-file-pdf text-rose-600 bg-rose-50');
+  db.logActivity(exam.pdfUrl ? 'Question Paper Attached' : 'Question Paper Removed', `Question paper updated for assessment "${exam.title}".`, 'fa-solid fa-file-pdf text-rose-600 bg-rose-50');
   res.json({ success: true, exam });
 });
 
@@ -763,54 +845,85 @@ app.delete('/api/admin/exams/:id', requireAdmin, (req: Request, res: Response): 
 });
 
 // Attendance Management (Strict Duplicate Attendance Prevention)
-app.get('/api/admin/attendance', (_req: Request, res: Response) => {
+app.get('/api/admin/attendance', requireTeacherOrAdmin, (_req: Request, res: Response) => {
   const attendance = db.getAttendance();
   res.json({ attendance, total: attendance.length });
 });
 
-app.post('/api/admin/attendance', (req: Request, res: Response): void => {
+app.post('/api/admin/attendance', requireTeacherOrAdmin, (req: AuthenticatedRequest, res: Response): void => {
   const { records } = req.body;
-  if (!Array.isArray(records)) {
+  const statuses = ['Present', 'Late', 'Absent'];
+  if (!Array.isArray(records) || records.length === 0) {
     res.status(400).json({ error: 'Records array required' });
     return;
   }
+  if (!records.every((r) => r?.studentId && r?.studentName && statuses.includes(r.status))) {
+    res.status(400).json({ error: 'Each record needs a student and a status of Present, Late or Absent' });
+    return;
+  }
   const toAdd: AdminAttendanceRecord[] = records.map((r) => ({
-    id: 'att_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+    id: newId('att'),
     studentId: String(r.studentId).trim(),
     studentName: String(r.studentName).trim(),
     classGrade: r.classGrade || 'Grade 11-A',
-    date: r.date || new Date().toISOString().split('T')[0],
-    status: r.status || 'Present',
+    date: /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : today(),
+    status: r.status,
     time: r.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    verifier: r.verifier || 'Dr. Marcus Vance'
+    verifier: req.user!.name
   }));
   db.addAttendanceBatch(toAdd);
-  db.logActivity('Attendance Saved', `Roster attendance recorded for ${records.length} students without duplication.`, 'fa-solid fa-clipboard-user text-emerald-600 bg-emerald-50');
+  db.logActivity('Attendance Saved', `${req.user!.name} recorded attendance for ${records.length} student${records.length === 1 ? '' : 's'}.`, 'fa-solid fa-clipboard-user text-emerald-600 bg-emerald-50');
   res.status(201).json({ success: true, count: records.length });
 });
 
 // Submissions & Grading
-app.get('/api/admin/submissions', (_req: Request, res: Response) => {
-  const submissions = db.getSubmissions();
+function createSubmission(
+  student: NonNullable<AuthenticatedRequest['user']>,
+  title: string,
+  subject: string,
+  extra: Pick<AdminSubmissionRecord, 'fileUrl' | 'answerText' | 'examId'>
+): AdminSubmissionRecord {
+  const now = new Date();
+  return {
+    id: newId('sub'),
+    studentId: student.id,
+    studentName: student.name,
+    assignmentTitle: title,
+    subject,
+    submittedAt: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    createdAt: now.toISOString(),
+    status: 'Pending',
+    ...extra
+  };
+}
+
+app.get('/api/admin/submissions', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const submissions = db
+    .getSubmissions()
+    .filter((s) => user.role !== 'student' || s.studentId === user.id)
+    .map(withLiveFile);
   res.json({ submissions, total: submissions.length });
 });
 
-app.post('/api/submissions', (req: Request, res: Response): void => {
-  const { studentId, studentName, assignmentTitle, subject, fileUrl } = req.body;
-  if (!studentId || !studentName || !assignmentTitle) {
-    res.status(400).json({ error: 'Student ID, student name, and assignment title are required' });
+app.post('/api/submissions', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  const { assignmentTitle, subject, fileUrl } = req.body;
+  if (req.user!.role !== 'student') {
+    res.status(403).json({ error: 'Only students can submit coursework.' });
     return;
   }
-  const submission: AdminSubmissionRecord = {
-    id: 'sub_' + Date.now(),
-    studentId: String(studentId).trim(),
-    studentName: String(studentName).trim(),
-    assignmentTitle: String(assignmentTitle).trim(),
-    subject: String(subject || 'General Studies').trim(),
-    submittedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-    status: 'Pending',
-    fileUrl
-  };
+  const title = String(assignmentTitle || '').trim();
+  if (!title) {
+    res.status(400).json({ error: 'Assignment title is required' });
+    return;
+  }
+  if (/^exam:/i.test(title)) {
+    res.status(400).json({ error: 'Exam answers are submitted from the Exam Section.' });
+    return;
+  }
+  const submission = createSubmission(req.user!, title, String(subject || 'General Studies').trim(), {
+    fileUrl: cleanFileUrl(fileUrl)
+  });
   const result = db.addSubmission(submission);
   db.logActivity('Submission Received', `Assignment "${submission.assignmentTitle}" uploaded by ${submission.studentName}.`, 'fa-solid fa-cloud-arrow-up text-purple-600 bg-purple-50');
   res.status(201).json({ success: true, submission, updated: result.updated });
@@ -819,11 +932,12 @@ app.post('/api/submissions', (req: Request, res: Response): void => {
 app.patch('/api/submissions/:id/grade', requireTeacherOrAdmin, (req: Request, res: Response): void => {
   const { id } = req.params;
   const { score, feedback } = req.body;
-  if (score === undefined || score === null) {
-    res.status(400).json({ error: 'Score is required' });
+  const points = Number(score);
+  if (score === undefined || score === null || !(points >= 0 && points <= 100)) {
+    res.status(400).json({ error: 'Score must be between 0 and 100' });
     return;
   }
-  const graded = db.gradeSubmission(id, Number(score), feedback ? String(feedback) : undefined);
+  const graded = db.gradeSubmission(id, points, feedback ? String(feedback) : undefined);
   if (!graded) {
     res.status(404).json({ error: 'Submission not found' });
     return;
@@ -833,8 +947,12 @@ app.patch('/api/submissions/:id/grade', requireTeacherOrAdmin, (req: Request, re
 });
 
 // Zero-Paper Handouts
-app.get('/api/admin/handouts', (_req: Request, res: Response) => {
-  const handouts = db.getHandouts();
+app.get('/api/admin/handouts', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const handouts = db
+    .getHandouts()
+    .filter((h) => user.role !== 'student' || isForClass(user.dept, h.classGrade))
+    .map(withLiveFile);
   res.json({ handouts, total: handouts.length });
 });
 
@@ -845,11 +963,11 @@ app.post('/api/admin/handouts', requireTeacherOrAdmin, (req: Request, res: Respo
     return;
   }
   const newHandout: HandoutRecord = {
-    id: 'hnd_' + Date.now(),
+    id: newId('hnd'),
     title: String(title).trim(),
     subject: String(subject || 'General Studies').trim(),
     classGrade: String(classGrade || 'Grade 11-A').trim(),
-    fileUrl,
+    fileUrl: cleanFileUrl(fileUrl),
     date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
     status: 'Delivered'
   };
@@ -858,9 +976,169 @@ app.post('/api/admin/handouts', requireTeacherOrAdmin, (req: Request, res: Respo
   res.status(201).json({ success: true, handout: newHandout });
 });
 
+// Homework set by faculty
+app.get('/api/assignments', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const user = req.user!;
+  const assignments = db
+    .getAssignments()
+    .filter((a) => user.role !== 'student' || isForClass(user.dept, a.classGrade));
+  res.json({ assignments, total: assignments.length });
+});
+
+app.post('/api/assignments', requireTeacherOrAdmin, (req: AuthenticatedRequest, res: Response): void => {
+  const { title, subject, classGrade, dueDate, sheetsSaved } = req.body;
+  if (!String(title || '').trim() || !/^\d{4}-\d{2}-\d{2}$/.test(String(dueDate))) {
+    res.status(400).json({ error: 'A title and a due date are required' });
+    return;
+  }
+  const assignment: AssignmentRecord = {
+    id: newId('hw'),
+    title: String(title).trim(),
+    subject: String(subject || 'General Studies').trim(),
+    classGrade: String(classGrade || 'Grade 11-A').trim(),
+    dueDate: String(dueDate),
+    sheetsSaved: Number(sheetsSaved) || SHEETS_PER_SUBMISSION,
+    createdBy: req.user!.name,
+    createdAt: new Date().toISOString()
+  };
+  db.addAssignment(assignment);
+  db.logActivity('Homework Set', `"${assignment.title}" set for ${assignment.classGrade}, due ${assignment.dueDate}.`, 'fa-solid fa-list-check text-blue-600 bg-blue-50');
+  res.status(201).json({ success: true, assignment });
+});
+
+// Discussion forum
+app.get('/api/forum', requireAuth, (_req: Request, res: Response) => {
+  res.json({ threads: db.getForum() });
+});
+
+app.post('/api/forum', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  const title = String(req.body.title || '').trim().slice(0, 200);
+  const content = String(req.body.content || '').trim().slice(0, 5000);
+  if (!title || !content) {
+    res.status(400).json({ error: 'A title and a message are required' });
+    return;
+  }
+  const thread: ForumThread = {
+    id: newId('thr'), title, content,
+    subject: String(req.body.subject || 'General Studies').trim().slice(0, 60),
+    author: req.user!.name, authorRole: req.user!.roleLabel,
+    createdAt: new Date().toISOString(), replies: []
+  };
+  db.addThread(thread);
+  res.status(201).json({ thread });
+});
+
+app.post('/api/forum/:id/replies', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  const content = String(req.body.content || '').trim().slice(0, 5000);
+  if (!content) {
+    res.status(400).json({ error: 'Write a reply first' });
+    return;
+  }
+  const thread = db.addReply(req.params.id, {
+    id: newId('rep'), content, author: req.user!.name, authorRole: req.user!.roleLabel,
+    createdAt: new Date().toISOString()
+  });
+  if (!thread) {
+    res.status(404).json({ error: 'Discussion not found' });
+    return;
+  }
+  res.status(201).json({ thread });
+});
+
+// Writing Pad: typed notes, private to the person signed in
+const MAX_NOTE_LENGTH = 50_000;
+const MAX_NOTES = 500;
+
+/** Reads the editable part of a note from a request, or returns why it cannot be saved. */
+function readNote(body: Record<string, unknown>): Pick<NoteRecord, 'title' | 'subject' | 'language' | 'body'> | string {
+  const text = String(body.body ?? '');
+  if (text.length > MAX_NOTE_LENGTH) return `A note can hold ${MAX_NOTE_LENGTH.toLocaleString('en-US')} characters. Continue in a new note.`;
+  return {
+    title: String(body.title ?? '').trim().slice(0, 200),
+    subject: String(body.subject || 'General').trim().slice(0, 60),
+    language: body.language === 'te' || body.language === 'hi' ? body.language : 'en',
+    body: text
+  };
+}
+
+app.get('/api/notes', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  res.json({ notes: db.getNotes(req.user!.id) });
+});
+
+app.post('/api/notes', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  const fields = readNote(req.body);
+  if (typeof fields === 'string') {
+    res.status(400).json({ error: fields });
+    return;
+  }
+  if (db.getNotes(req.user!.id).length >= MAX_NOTES) {
+    res.status(409).json({ error: `You have ${MAX_NOTES} notes. Delete one you no longer need first.` });
+    return;
+  }
+  const now = new Date().toISOString();
+  const note: NoteRecord = { id: newId('note'), userId: req.user!.id, ...fields, createdAt: now, updatedAt: now };
+  db.saveNote(note);
+  res.status(201).json({ note });
+});
+
+app.put('/api/notes/:id', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  const existing = db.getNotes(req.user!.id).find((n) => n.id === req.params.id);
+  if (!existing) {
+    res.status(404).json({ error: 'Note not found' });
+    return;
+  }
+  // The same note may be open on two devices: never overwrite text the sender has not seen.
+  if (req.body.baseUpdatedAt !== existing.updatedAt) {
+    res.status(409).json({ error: 'This note was changed on another device.' });
+    return;
+  }
+  const fields = readNote(req.body);
+  if (typeof fields === 'string') {
+    res.status(400).json({ error: fields });
+    return;
+  }
+  const note: NoteRecord = { ...existing, ...fields, updatedAt: new Date().toISOString() };
+  db.saveNote(note);
+  res.json({ note });
+});
+
+app.delete('/api/notes/:id', requireAuth, (req: AuthenticatedRequest, res: Response): void => {
+  if (!db.removeNote(req.user!.id, req.params.id)) {
+    res.status(404).json({ error: 'Note not found' });
+    return;
+  }
+  res.json({ success: true });
+});
+
+// Class timetable: everyone reads it, administrators change it
+app.get('/api/schedule', requireAuth, (_req: Request, res: Response) => {
+  res.json({ schedule: db.getSchedule() });
+});
+
+app.put('/api/schedule', requireAdmin, (req: Request, res: Response): void => {
+  const { schedule } = req.body;
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const valid = schedule === null || (typeof schedule === 'object' && days.every(
+    (d) => Array.isArray(schedule[d]) && schedule[d].every((p: SchedulePeriod) => p && typeof p.subject === 'string' && typeof p.start === 'string')
+  ));
+  if (!valid) {
+    res.status(400).json({ error: 'The timetable must list periods for Monday to Saturday' });
+    return;
+  }
+  db.setSchedule(schedule);
+  db.logActivity(schedule ? 'Timetable Updated' : 'Timetable Reset', schedule ? 'Class timetable changes published.' : 'Class timetable restored to the default.', 'fa-solid fa-calendar text-blue-600 bg-blue-50');
+  res.json({ success: true });
+});
+
 // Announcements
-app.get('/api/admin/announcements', (_req: Request, res: Response) => {
-  const announcements = db.getAnnouncements();
+/** Notices this person should see. Administrators see every audience. */
+function announcementsFor(role: string) {
+  const hidden = { student: 'Faculty Only', teacher: 'Students Only' }[role];
+  return db.getAnnouncements().filter((a) => a.audience !== hidden);
+}
+
+app.get('/api/admin/announcements', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const announcements = announcementsFor(req.user!.role);
   res.json({ announcements, total: announcements.length });
 });
 
@@ -871,7 +1149,7 @@ app.post('/api/admin/announcements', requireAdmin, (req: Request, res: Response)
     return;
   }
   const newAnn: AdminAnnouncementRecord = {
-    id: 'ann_' + Date.now(),
+    id: newId('ann'),
     title: String(title).trim(),
     audience: String(audience || 'Campus Wide').trim(),
     priority: priority === 'High' ? 'High' : 'Normal',
@@ -914,8 +1192,21 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
+app.use('/api', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'Unknown API endpoint' });
+});
+
+// Malformed or oversized bodies should reach the client as JSON, not an HTML stack trace.
+app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
+  const status = err.status || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status === 413 ? 'Documents must be 15MB or smaller.' : status < 500 ? 'The request could not be read.' : 'Something went wrong on the server.' });
+});
+
 // Vite dev middleware or static serving in production
 async function startServer() {
+  const server = http.createServer(app);
+
   // Initialize MySQL pool or fallback gracefully
   await initMySqlConnection();
 
@@ -923,7 +1214,9 @@ async function startServer() {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
-        middlewareMode: true
+        middlewareMode: true,
+        // Hot reload shares this server's port, so two copies of the app can run side by side.
+        ...(process.env.DISABLE_HMR === 'true' ? {} : { hmr: { server } })
       },
       appType: 'spa'
     });
@@ -935,8 +1228,8 @@ async function startServer() {
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`EcoEd Paperless server running at http://0.0.0.0:${PORT}`);
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`EcoEd Paperless server running at http://localhost:${PORT}`);
   });
 
   // Graceful shutdown handling
@@ -946,6 +1239,8 @@ async function startServer() {
       console.log('HTTP server closed, persistent database state flushed.');
       process.exit(0);
     });
+    // Browsers hold keep-alive connections open, which would otherwise block the exit.
+    server.closeAllConnections();
   };
 
   process.on('SIGTERM', () => shutdown('SIGTERM'));

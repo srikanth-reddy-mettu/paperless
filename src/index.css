@@ -1,20 +1,755 @@
 @import "tailwindcss";
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@import "@fontsource-variable/fraunces/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "@fontsource-variable/noto-sans-telugu/index.css";
+@import "@fontsource-variable/noto-sans-devanagari/index.css";
 
+/*
+ * Palette: spruce (surfaces), leaf (primary), emerald (faculty and success),
+ * amber (needs attention), clay (accent), rose (errors and deletion only).
+ */
 @theme {
-  --font-serif: "Fraunces", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --color-eco-50: #ecfeff;
-  --color-eco-100: #cffafe;
-  --color-eco-400: #22d3ee;
-  --color-eco-500: #06b6d4;
-  --color-eco-600: #0891b2;
-  --color-eco-700: #0e7490;
-  --color-eco-900: #164e63;
+  /* The Noto fonts supply Telugu and Hindi letters; they load only when a page shows some. */
+  --font-serif: "Fraunces Variable", "Noto Sans Telugu Variable", "Noto Sans Devanagari Variable", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Noto Sans Telugu Variable", "Noto Sans Devanagari Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* Neutrals carry a little green so every surface belongs to the same family. */
+  --color-slate-50: #f6f8f5;
+  --color-slate-100: #ecf1ec;
+  --color-slate-200: #dbe4dc;
+  --color-slate-300: #c0cec3;
+  --color-slate-400: #95a99b;
+  --color-slate-500: #64796c;
+  --color-slate-600: #4a5f53;
+  --color-slate-700: #364a3f;
+  --color-slate-800: #1f3229;
+  --color-slate-900: #13241c;
+  --color-slate-950: #0b1812;
+
+  --color-leaf-50: #f2fbea;
+  --color-leaf-100: #e1f5cf;
+  --color-leaf-200: #c8ecab;
+  --color-leaf-300: #aee284;
+  --color-leaf-400: #93d45f;
+  --color-leaf-500: #6fb53a;
+  --color-leaf-600: #42801d;
+  --color-leaf-700: #336519;
+  --color-leaf-800: #2a5018;
+  --color-leaf-900: #1f3b14;
+  --color-leaf-950: #12240b;
+
+  --color-clay-200: #fbd9c9;
+  --color-clay-300: #f7bda2;
+  --color-clay-400: #f09a76;
+  --color-clay-500: #e07a51;
+  --color-clay-600: #bd5a33;
+
+  --color-paper: #fcfaf3;
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
     font-family: var(--font-sans);
+    background: var(--color-slate-950);
+    color: var(--color-slate-100);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Visible focus everywhere, in the brand colour of each surface. */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-leaf-400);
+    outline-offset: 2px;
+  }
+
+  .surface-light :where(a, button, input, select, textarea):focus-visible {
+    outline-color: var(--color-emerald-600);
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  select option {
+    background: var(--color-slate-900);
+    color: var(--color-slate-100);
+  }
+
+  .surface-light {
+    color-scheme: light;
+  }
+
+  .surface-light select option {
+    background: #fff;
+    color: var(--color-slate-900);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    padding: 0.625rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--color-slate-950);
+    background: var(--color-leaf-400);
+    transition: background-color 160ms, box-shadow 160ms;
+
+    &:hover {
+      background: var(--color-leaf-300);
+      box-shadow: 0 8px 24px -12px var(--color-leaf-400);
+    }
+  }
+
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    padding: 0.625rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--color-slate-100);
+    background: rgb(255 255 255 / 0.06);
+    transition: background-color 160ms, border-color 160ms;
+
+    &:hover {
+      background: rgb(255 255 255 / 0.12);
+      border-color: rgb(255 255 255 / 0.2);
+    }
+  }
+
+  .panel {
+    border-radius: 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.04);
+    padding: 1.25rem;
+  }
+
+  .field {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    background: rgb(0 0 0 / 0.25);
+    padding: 0.7rem 0.9rem;
+    font-size: 0.8125rem;
+    color: #fff;
+    transition: border-color 160ms, background-color 160ms;
+
+    &::placeholder {
+      color: var(--color-slate-400);
+    }
+
+    &:hover {
+      border-color: rgb(255 255 255 / 0.24);
+    }
+
+    &:focus {
+      border-color: var(--color-leaf-400);
+      outline: none;
+      box-shadow: 0 0 0 3px rgb(147 212 95 / 0.18);
+    }
+  }
+
+  /* Text boxes grow with their text. The browser's resize grip is left out because drawing it
+     for the first time stalls the dialog's opening animation. */
+  textarea.field {
+    resize: none;
+    field-sizing: content;
+    min-height: 7rem;
+  }
+
+  textarea.field:not(.flex-1) {
+    max-height: 22rem;
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-slate-300);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.06);
+    padding: 0.125rem 0.625rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--color-slate-300);
+  }
+
+  .tag-good { color: var(--color-emerald-300); background: rgb(16 185 129 / 0.15); border-color: rgb(16 185 129 / 0.3); }
+  .tag-wait { color: var(--color-amber-300); background: rgb(245 158 11 / 0.15); border-color: rgb(245 158 11 / 0.3); }
+  .tag-bad { color: var(--color-rose-300); background: rgb(244 63 94 / 0.15); border-color: rgb(244 63 94 / 0.3); }
+  .tag-leaf { color: var(--color-leaf-300); background: rgb(147 212 95 / 0.13); border-color: rgb(147 212 95 / 0.28); }
+
+  .empty-note {
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--color-slate-400);
+  }
+
+  .panel-title {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .text-link {
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--color-leaf-300);
+    transition: color 160ms;
+
+    &:hover {
+      color: var(--color-leaf-200);
+      text-decoration: underline;
+    }
+  }
+
+  .btn-danger {
+    border-radius: 0.75rem;
+    padding: 0.625rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: var(--color-rose-600);
+    transition: background-color 160ms;
+
+    &:hover {
+      background: var(--color-rose-700);
+    }
+  }
+
+  .file-field {
+    cursor: pointer;
+    padding-block: 0.45rem;
+
+    &::file-selector-button {
+      margin-right: 0.75rem;
+      border: 0;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: inherit;
+      background: rgb(125 150 135 / 0.22);
+    }
+  }
+
+  /* One strip of headline numbers, divided by hairlines. */
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.08);
+
+    > * {
+      padding: 1.25rem;
+      background: #101f18;
+    }
+  }
+
+  .figure-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-slate-300);
+  }
+
+  .figure-value {
+    margin-top: 0.25rem;
+    font-family: var(--font-serif);
+    font-size: 1.875rem;
+    line-height: 1.2;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+
+  .figure-note {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--color-slate-400);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    color: var(--color-slate-300);
+    transition: color 160ms, background-color 160ms;
+
+    > i {
+      width: 1.25rem;
+      text-align: center;
+      color: var(--color-slate-400);
+      transition: color 160ms;
+    }
+
+    &:hover {
+      color: #fff;
+    }
+
+    &[aria-current] {
+      color: #fff;
+
+      > i {
+        color: var(--color-leaf-400);
+      }
+    }
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(125 150 135 / 0.18);
+    }
+  }
+
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--color-slate-300);
+    transition: background-color 160ms;
+
+    &:hover {
+      background: rgb(255 255 255 / 0.08);
+    }
+
+    &[aria-pressed="true"] {
+      color: #fff;
+      background: rgb(147 212 95 / 0.22);
+    }
+  }
+
+  .ink-btn {
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
+
+    &[aria-pressed="true"] {
+      box-shadow: 0 0 0 2px var(--color-slate-900), 0 0 0 4px var(--color-leaf-400);
+    }
+  }
+
+  .data-table {
+    width: 100%;
+    text-align: left;
+    font-size: 0.8125rem;
+    color: var(--color-slate-700);
+
+    th {
+      padding: 0.75rem 1.25rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--color-slate-600);
+      background: var(--color-slate-50);
+      border-block: 1px solid var(--color-slate-200);
+    }
+
+    td {
+      padding: 0.75rem 1.25rem;
+    }
+
+    td.empty-note {
+      padding-block: 2.5rem;
+    }
+
+    tbody tr + tr {
+      border-top: 1px solid var(--color-slate-100);
+    }
+
+    tbody tr:hover {
+      background: var(--color-slate-50);
+    }
+
+    .strong {
+      font-weight: 600;
+      color: var(--color-slate-900);
+    }
+  }
+
+  /* The same components on white, for the admin console and its dialogs. */
+  .surface-light {
+    .panel {
+      overflow: hidden;
+      background: #fff;
+      border-color: var(--color-slate-200);
+    }
+
+    .panel-title,
+    .figure-value {
+      color: var(--color-slate-900);
+    }
+
+    .figures {
+      border-color: var(--color-slate-200);
+      background: var(--color-slate-200);
+
+      > * {
+        background: #fff;
+      }
+    }
+
+    .figure-label,
+    .figure-note,
+    .empty-note {
+      color: var(--color-slate-600);
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: var(--color-emerald-700);
+
+      &:hover {
+        background: var(--color-emerald-800);
+        box-shadow: none;
+      }
+    }
+
+    .btn-quiet {
+      border-color: var(--color-slate-300);
+      background: #fff;
+
+      &:not([class*="text-"]) {
+        color: var(--color-slate-800);
+      }
+
+      &:hover {
+        background: var(--color-slate-100);
+        border-color: var(--color-slate-400);
+      }
+    }
+
+    .field {
+      border-color: var(--color-slate-300);
+      background: #fff;
+      color: var(--color-slate-900);
+
+      &::placeholder {
+        color: var(--color-slate-500);
+      }
+
+      &:focus {
+        border-color: var(--color-emerald-600);
+        box-shadow: 0 0 0 3px rgb(5 150 105 / 0.16);
+      }
+    }
+
+    .field-label {
+      color: var(--color-slate-700);
+    }
+
+    .text-link {
+      color: var(--color-emerald-700);
+    }
+
+    .tag { color: var(--color-slate-700); background: var(--color-slate-100); border-color: var(--color-slate-200); }
+    .tag-good { color: var(--color-emerald-800); background: var(--color-emerald-50); border-color: var(--color-emerald-200); }
+    .tag-wait { color: var(--color-amber-800); background: var(--color-amber-50); border-color: var(--color-amber-200); }
+    .tag-bad { color: var(--color-rose-700); background: var(--color-rose-50); border-color: var(--color-rose-200); }
+
+    .nav-item {
+      color: var(--color-slate-600);
+
+      &:hover,
+      &[aria-current] {
+        color: var(--color-slate-900);
+      }
+
+      &[aria-current] > i {
+        color: var(--color-emerald-600);
+      }
+    }
+
+    .nav-pill {
+      background: var(--color-emerald-50);
+      box-shadow: inset 0 0 0 1px var(--color-emerald-200);
+    }
+  }
+
+  /* Sliding highlight shared by navs and segmented controls (moved by src/ui/motion.ts). */
+  /* Writing Pad */
+  .pad-subject {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    border-radius: 0.875rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.03);
+    padding: 0.875rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    color: #fff;
+    transition: border-color 160ms, background-color 160ms;
+
+    &:hover {
+      border-color: var(--color-leaf-400);
+      background: rgb(147 212 95 / 0.1);
+    }
+  }
+
+  .pad-item {
+    display: block;
+    width: 100%;
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    cursor: pointer;
+    color: var(--color-slate-100);
+    transition: background-color 160ms;
+
+    &:hover { background: rgb(255 255 255 / 0.05); }
+    &[aria-current] { background: rgb(147 212 95 / 0.16); }
+  }
+
+  .pad-language {
+    border-radius: 0.625rem;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--color-slate-300);
+    transition: color 160ms;
+
+    &[aria-pressed="true"] { color: #fff; }
+  }
+
+  .pad-title {
+    flex: 1 1 14rem;
+    min-width: 0;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.8;
+    outline: none;
+
+    &::placeholder { color: var(--color-slate-500); }
+  }
+
+  /* Ruled paper: the lines are drawn at the text's own line height and scroll with it. */
+  .pad-body {
+    --pad-line: calc(var(--pad-size, 1.25rem) * 1.9);
+    display: block;
+    width: 100%;
+    height: clamp(14rem, 44dvh, 34rem);
+    resize: none;
+    outline: none;
+    padding: 0 1.25rem 0 3.5rem;
+    font-size: var(--pad-size, 1.25rem);
+    line-height: var(--pad-line);
+    color-scheme: light;
+    caret-color: var(--color-leaf-600);
+    background-image:
+      linear-gradient(to right, transparent 2.6rem, rgb(224 122 81 / 0.45) 2.6rem calc(2.6rem + 1px), transparent calc(2.6rem + 1px)),
+      repeating-linear-gradient(transparent 0 calc(var(--pad-line) - 1px), rgb(90 130 110 / 0.26) calc(var(--pad-line) - 1px) var(--pad-line));
+    background-attachment: local;
+
+    &::placeholder { color: var(--color-slate-500); font-size: 1rem; }
+  }
+
+  /* The full letter board needs more room than a row of symbols. */
+  .pad-body:not([lang="en"]) { height: clamp(14rem, 34dvh, 34rem); }
+  #padEditor:has(#padKeys.hidden) .pad-body { height: clamp(16rem, 62dvh, 48rem); }
+
+  #padSheet:focus-within {
+    box-shadow: 0 0 0 3px rgb(147 212 95 / 0.35);
+  }
+
+  .pad-row {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    align-items: start;
+    gap: 0.5rem;
+  }
+
+  .pad-row-label {
+    padding-top: 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-slate-300);
+  }
+
+  .pad-key {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border-radius: 0.625rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.05);
+    padding: 0 0.3rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    cursor: pointer;
+    color: #fff;
+    touch-action: manipulation;
+
+    &:hover { background: rgb(255 255 255 / 0.12); }
+    &:active { background: rgb(147 212 95 / 0.3); }
+    small { font-size: 0.6875rem; line-height: 1.1; color: var(--color-slate-400); }
+  }
+
+  .pad-option {
+    border-radius: 999px;
+    border: 1px solid rgb(147 212 95 / 0.3);
+    background: rgb(147 212 95 / 0.1);
+    padding: 0.2rem 0.8rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--color-leaf-100);
+
+    &:hover { background: rgb(147 212 95 / 0.22); }
+  }
+
+  .has-pill {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .nav-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    margin: 0 !important;
+    border-radius: 0.75rem;
+    pointer-events: none;
+    background: rgb(147 212 95 / 0.15);
+    box-shadow: inset 0 0 0 1px rgb(147 212 95 / 0.25);
+  }
+
+  #teacherNavItems .nav-pill {
+    background: rgb(16 185 129 / 0.18);
+    box-shadow: inset 0 0 0 1px rgb(16 185 129 / 0.3);
+  }
+
+  #roleSwitch .nav-pill {
+    background: var(--color-leaf-400);
+    box-shadow: none;
+  }
+
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 2rem));
+    border-radius: 0.875rem;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: var(--color-slate-800);
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #fff;
+    box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.6);
+    pointer-events: auto;
+  }
+}
+
+/* Cards that hold student writing read as sheets of paper on the dark desk. */
+#dashboardView .bg-white {
+  background-color: var(--color-paper);
+}
+
+@media (pointer: coarse) {
+  .pad-key { min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+@media (max-width: 40rem) {
+  .pad-row { grid-template-columns: 1fr; gap: 0.25rem; }
+  .pad-row-label { padding-top: 0; }
+  .pad-body { padding-left: 2.25rem; background-position-x: -1rem, 0; }
+}
+
+/* Printing a note: only the note, black on white. */
+#padPrintSheet {
+  display: none;
+}
+
+@media print {
+  body:has(#padPrintSheet:not(:empty)) {
+    background: #fff;
+
+    > *:not(#padPrintSheet) { display: none !important; }
+
+    #padPrintSheet {
+      display: block;
+      color: #000;
+      font-size: 12pt;
+      line-height: 1.9;
+
+      h1 { font-family: var(--font-serif); font-size: 18pt; font-weight: 600; }
+      p { font-size: 9pt; color: #444; margin-bottom: 1rem; }
+      div { white-space: pre-wrap; overflow-wrap: anywhere; }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
