@@ -183,6 +183,8 @@ export interface DatabaseSchema {
 // ECOED_DATA_DIR lets tests and deployments keep records outside the source tree.
 const DATA_DIR = path.resolve(process.env.ECOED_DATA_DIR || path.join(process.cwd(), 'data'));
 const DB_FILE = path.resolve(DATA_DIR, 'database.json');
+// Live login tokens. Kept apart from database.json, and git-ignored, so they are never committed.
+const SESSIONS_FILE = path.resolve(DATA_DIR, 'sessions.json');
 const USERS_EXCEL_FILE = path.resolve(DATA_DIR, 'users.xlsx');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 
@@ -382,6 +384,18 @@ export function getDatabaseStatus() {
 // ============================================================================
 // ATOMIC FILE STORAGE ENGINE WITH STRICT DUPLICATE PREVENTION (REQUIREMENT #4)
 // ============================================================================
+/** Reads saved sessions, or the ones older versions kept in database.json if there is no sessions file yet. */
+function loadSessions(legacy: UserSession[]): UserSession[] {
+  if (!fs.existsSync(SESSIONS_FILE)) return legacy;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf-8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.error('Failed to load sessions.json; users will need to sign in again:', err);
+    return [];
+  }
+}
+
 function loadDatabase(): DatabaseSchema {
   let initialUsers: AdminUserRecord[] = [];
   try {
@@ -397,7 +411,7 @@ function loadDatabase(): DatabaseSchema {
         submissions: parsed.submissions || [],
         handouts: parsed.handouts || [],
         activities: parsed.activities || [],
-        sessions: parsed.sessions || [],
+        sessions: loadSessions(parsed.sessions || []),
         files: parsed.files || [],
         assignments: parsed.assignments || [],
         forum: parsed.forum || [],
@@ -457,7 +471,7 @@ function loadDatabase(): DatabaseSchema {
     submissions: [],
     handouts: [],
     activities: [],
-    sessions: [],
+    sessions: loadSessions([]),
     files: [],
     assignments: [],
     forum: [],
@@ -526,11 +540,16 @@ function sanitizeAndDeduplicate(data: DatabaseSchema): DatabaseSchema {
 
 let currentDb: DatabaseSchema = loadDatabase();
 
+function writeJsonAtomically(file: string, value: unknown): void {
+  const tempFile = `${file}.tmp.${Date.now()}`;
+  fs.writeFileSync(tempFile, JSON.stringify(value, null, 2), 'utf-8');
+  fs.renameSync(tempFile, file);
+}
+
 export function saveDatabase(): void {
   try {
-    const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(currentDb, null, 2), 'utf-8');
-    fs.renameSync(tempFile, DB_FILE);
+    writeJsonAtomically(SESSIONS_FILE, currentDb.sessions);
+    writeJsonAtomically(DB_FILE, { ...currentDb, sessions: [] });
   } catch (err) {
     console.error('Failed to atomically persist database to disk:', err);
   }

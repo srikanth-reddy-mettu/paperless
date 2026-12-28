@@ -65,7 +65,7 @@ EcoEd features a persistent file-backed database engine (`src/db.ts`):
   - `submissions`: Handed-in homework, exam answers and marks.
   - `assignments`, `handouts`, `forum`, `notes`, `schedule`: Homework set by teachers, shared documents, discussions, Writing Pad notes (private to their writer), and the edited timetable.
   - `activities`: Recent activity entries.
-  - `sessions`: Tokenized authentication sessions with TTL and revocation.
+  - `sessions`: Tokenized authentication sessions with TTL and revocation, stored in `data/sessions.json`, which git ignores.
   - `files`: Uploaded digital worksheets and course handouts stored in `data/uploads/`.
 
 > **Before using real accounts:** passwords are stored as plain text in `data/users.xlsx` and `data/database.json`, and both files are committed to this repository. Hash the passwords, replace the existing ones, and take the `data/` folder out of version control first.
