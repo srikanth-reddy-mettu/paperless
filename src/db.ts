@@ -15,7 +15,6 @@ export interface AdminUserRecord {
   dept: string;
   email: string;
   passwordHash?: string;
-  allocatedPassword?: string;
   status: 'Active' | 'Pending' | 'Suspended';
   joined: string;
 }
@@ -78,9 +77,20 @@ export interface AdminSubmissionRecord {
   fileUrl?: string;
   /** Set when the submission is an exam answer sheet. */
   examId?: string;
+  /** Set when the submission answers homework from the assignments list. */
+  assignmentId?: string;
+  /** Handed in after the due date, or after the exam's time ran out. */
+  late?: boolean;
   answerText?: string;
   /** ISO timestamp used for sorting and trends; submittedAt is display text. */
   createdAt?: string;
+}
+
+/** When a student opened an exam. The time limit is measured from here, not from the browser. */
+export interface ExamAttempt {
+  examId: string;
+  studentId: string;
+  startedAt: string;
 }
 
 export interface AssignmentRecord {
@@ -141,6 +151,10 @@ export interface HandoutRecord {
   subject: string;
   classGrade: string;
   fileUrl?: string;
+  /** Notes typed straight into the portal, with or without a document. */
+  body?: string;
+  sharedBy?: string;
+  createdAt?: string;
   date: string;
   status: string;
 }
@@ -174,6 +188,7 @@ export interface DatabaseSchema {
   sessions: UserSession[];
   files: UploadedFileRecord[];
   assignments: AssignmentRecord[];
+  attempts: ExamAttempt[];
   forum: ForumThread[];
   notes: NoteRecord[];
   /** null until an administrator customises the default timetable. */
@@ -185,6 +200,8 @@ const DATA_DIR = path.resolve(process.env.ECOED_DATA_DIR || path.join(process.cw
 const DB_FILE = path.resolve(DATA_DIR, 'database.json');
 // Live login tokens. Kept apart from database.json, and git-ignored, so they are never committed.
 const SESSIONS_FILE = path.resolve(DATA_DIR, 'sessions.json');
+// Refreshed at start-up and hourly, so there is a good copy to go back to if database.json is damaged.
+const BACKUP_FILE = path.resolve(DATA_DIR, 'database.backup.json');
 const USERS_EXCEL_FILE = path.resolve(DATA_DIR, 'users.xlsx');
 const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 
@@ -192,10 +209,41 @@ const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
+/** A change that could not be written to disk. It has been undone in memory, so the person can try again. */
+export class SaveError extends Error {
+  status = 503;
+}
+
+/** Writes beside the target and swaps it in. Virus scanners can hold a file briefly, so the swap is retried. */
+function writeAtomically(file: string, content: string | Buffer): void {
+  const tempFile = `${file}.tmp.${process.pid}`;
+  try {
+    fs.writeFileSync(tempFile, content);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        fs.renameSync(tempFile, file);
+        return;
+      } catch (err) {
+        if (attempt === 5) throw err;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30 * attempt);
+      }
+    }
+  } catch (err) {
+    fs.rmSync(tempFile, { force: true });
+    throw err;
+  }
+}
+
+const hashPassword = (password: string): string => bcrypt.hashSync(password, 10);
+
 // ============================================================================
 // EXCEL SHEET USER MANAGEMENT STORAGE ENGINE (AUTHORITATIVE EXCEL SPREADSHEET)
 // ============================================================================
+// IDs whose password was typed into the workbook as plain text and has just been hashed.
+let typedPasswords: string[] = [];
+
 export function loadUsersFromExcel(): AdminUserRecord[] {
+  typedPasswords = [];
   try {
     if (fs.existsSync(USERS_EXCEL_FILE)) {
       const workbook = xlsx.readFile(USERS_EXCEL_FILE);
@@ -237,14 +285,12 @@ export function loadUsersFromExcel(): AdminUserRecord[] {
             ).trim();
 
             const dept = String(row.Department || row.dept || row.Class || 'General').trim();
-            const allocatedPassword = String(
-              row.Allocated_Password ||
-              row.AllocatedPassword ||
-              row.Password ||
-              row.password ||
-              row.allocatedPassword ||
-              'Paperless2026!'
+            // An administrator may type a password into the sheet. It is hashed here and then blanked in the file.
+            const typed = String(
+              row.Allocated_Password || row.AllocatedPassword || row.Password || row.password || row.allocatedPassword || ''
             ).trim();
+            const passwordHash = typed ? hashPassword(typed) : String(row.Password_Hash || '').trim() || undefined;
+            if (typed) typedPasswords.push(id);
 
             const status = (String(row.Status || row.status || 'Active').trim() as
               | 'Active'
@@ -259,7 +305,7 @@ export function loadUsersFromExcel(): AdminUserRecord[] {
               roleLabel,
               dept,
               email,
-              allocatedPassword,
+              passwordHash,
               status,
               joined
             });
@@ -299,7 +345,8 @@ export function saveUsersToExcel(users: AdminUserRecord[]): void {
       RoleLabel: u.roleLabel,
       Department: u.dept,
       Gmail_or_Email: u.email,
-      Allocated_Password: u.allocatedPassword || 'Paperless2026!',
+      Allocated_Password: '',
+      Password_Hash: u.passwordHash || '',
       Status: u.status,
       Joined: u.joined
     }));
@@ -312,17 +359,19 @@ export function saveUsersToExcel(users: AdminUserRecord[]): void {
       { wch: 16 }, // RoleLabel
       { wch: 32 }, // Department
       { wch: 32 }, // Gmail_or_Email
-      { wch: 24 }, // Allocated_Password
+      { wch: 24 }, // Allocated_Password: type a new password here to change it
+      { wch: 64 }, // Password_Hash
       { wch: 12 }, // Status
       { wch: 14 }  // Joined
     ];
 
     const workbook = xlsx.utils.book_new();
     xlsx.utils.book_append_sheet(workbook, worksheet, 'User Management');
-    xlsx.writeFile(workbook, USERS_EXCEL_FILE);
+    writeAtomically(USERS_EXCEL_FILE, xlsx.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
     excelStamp = readExcelStamp();
   } catch (err) {
     console.error('[Excel Storage] Error saving users to users.xlsx:', err);
+    throw new SaveError('The account list could not be saved. If data/users.xlsx is open in Excel, close it and try again.');
   }
 }
 
@@ -396,93 +445,80 @@ function loadSessions(legacy: UserSession[]): UserSession[] {
   }
 }
 
+/** Stops the server instead of starting empty, which would overwrite the real records at the next save. */
+function refuseToStart(problem: string): never {
+  console.error(`
+[Database] ${problem}
+The server has not started, so nothing has been overwritten.
+${fs.existsSync(BACKUP_FILE)
+    ? `To go back to the last good copy, rename\n  ${BACKUP_FILE}\nto\n  ${DB_FILE}\nand start again. Keep the damaged file until you have checked the records.`
+    : `Repair or restore ${DB_FILE}, then start again.`}
+`);
+  process.exit(1);
+}
+
 function loadDatabase(): DatabaseSchema {
-  let initialUsers: AdminUserRecord[] = [];
-  try {
-    if (fs.existsSync(DB_FILE)) {
-      const content = fs.readFileSync(DB_FILE, 'utf-8');
-      const parsed = JSON.parse(content);
-      initialUsers = parsed.users || [];
-      const dbData = sanitizeAndDeduplicate({
-        users: initialUsers,
-        exams: parsed.exams || [],
-        announcements: parsed.announcements || [],
-        attendance: parsed.attendance || [],
-        submissions: parsed.submissions || [],
-        handouts: parsed.handouts || [],
-        activities: parsed.activities || [],
-        sessions: loadSessions(parsed.sessions || []),
-        files: parsed.files || [],
-        assignments: parsed.assignments || [],
-        forum: parsed.forum || [],
-        notes: parsed.notes || [],
-        schedule: parsed.schedule || null
-      });
-
-      // Synchronize with authoritative Excel spreadsheet users.xlsx
-      if (fs.existsSync(USERS_EXCEL_FILE)) {
-        excelStamp = readExcelStamp();
-        const excelUsers = loadUsersFromExcel();
-        if (excelUsers.length > 0) {
-          dbData.users = excelUsers;
-        } else {
-          saveUsersToExcel(dbData.users);
-        }
-      } else {
-        // Bootstrap initial Excel sheet with default users and allocated passwords
-        const defaultUsersWithPass = dbData.users.map((u) => ({
-          ...u,
-          allocatedPassword: u.allocatedPassword || 'Paperless2026!',
-          passwordHash: u.passwordHash || bcrypt.hashSync('Paperless2026!', 10)
-        }));
-        
-        // Also ensure user's Gmail is available
-        const hasGmail = defaultUsersWithPass.some((u) => u.email === 'mettu9752@gmail.com');
-        if (!hasGmail) {
-          defaultUsersWithPass.push({
-            id: 'STU-2026-9752',
-            name: 'Srikanth Reddy (Gmail)',
-            role: 'student',
-            roleLabel: 'Student',
-            dept: 'Grade 11-A (Computer Science)',
-            email: 'mettu9752@gmail.com',
-            allocatedPassword: 'Paperless2026!',
-            passwordHash: bcrypt.hashSync('Paperless2026!', 10),
-            status: 'Active',
-            joined: 'Sep 2025'
-          });
-        }
-
-        dbData.users = defaultUsersWithPass;
-        saveUsersToExcel(dbData.users);
-      }
-
-      return dbData;
+  let parsed: Partial<DatabaseSchema> = {};
+  if (fs.existsSync(DB_FILE)) {
+    try {
+      parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('unexpected contents');
+    } catch (err) {
+      refuseToStart(`database.json could not be read: ${err instanceof Error ? err.message : err}`);
     }
-  } catch (err) {
-    console.error('Failed to load database.json:', err);
+  } else if (fs.existsSync(BACKUP_FILE)) {
+    refuseToStart('database.json is missing, although a backup of it exists.');
   }
 
-  const fallbackData: DatabaseSchema = {
-    users: [],
-    exams: [],
-    announcements: [],
-    attendance: [],
-    submissions: [],
-    handouts: [],
-    activities: [],
-    sessions: loadSessions([]),
-    files: [],
-    assignments: [],
-    forum: [],
-    notes: [],
-    schedule: null
-  };
+  const data = sanitizeAndDeduplicate({
+    users: parsed.users || [],
+    exams: parsed.exams || [],
+    announcements: parsed.announcements || [],
+    attendance: parsed.attendance || [],
+    submissions: parsed.submissions || [],
+    handouts: parsed.handouts || [],
+    activities: parsed.activities || [],
+    sessions: loadSessions(parsed.sessions || []),
+    files: parsed.files || [],
+    assignments: parsed.assignments || [],
+    attempts: parsed.attempts || [],
+    forum: parsed.forum || [],
+    notes: parsed.notes || [],
+    schedule: parsed.schedule || null
+  });
 
+  // The workbook is the authority on accounts. An unreadable one is left alone, never replaced.
   if (fs.existsSync(USERS_EXCEL_FILE)) {
-    fallbackData.users = loadUsersFromExcel();
+    const stamp = readExcelStamp();
+    const excelUsers = loadUsersFromExcel();
+    if (excelUsers.length > 0) {
+      data.users = excelUsers;
+      excelStamp = stamp;
+    }
   }
-  return fallbackData;
+  return data;
+}
+
+/** "Mathematics" and "Maths" are one subject, whichever form it was typed into. */
+export function shortSubject(subject: string): string {
+  const aliases: Record<string, string> = {
+    mathematics: 'Maths', 'computer science': 'Computer', 'social studies': 'Social'
+  };
+  return aliases[subject.trim().toLowerCase()] || subject.trim();
+}
+
+/** Whether a piece of work has this title in this subject. Titles alone repeat: every subject has a "Chapter 1". */
+export function isTitled(sub: AdminSubmissionRecord, title: string, subject: string): boolean {
+  return sub.assignmentTitle.trim().toLowerCase() === title.trim().toLowerCase()
+    && shortSubject(sub.subject).toLowerCase() === shortSubject(subject).toLowerCase();
+}
+
+/** Whether two submissions are one student's answer to the same task. */
+function isSameWork(a: AdminSubmissionRecord, b: AdminSubmissionRecord): boolean {
+  if (a.studentId.trim().toUpperCase() !== b.studentId.trim().toUpperCase()) return false;
+  if (a.examId || b.examId) return a.examId === b.examId;
+  if (a.assignmentId && b.assignmentId) return a.assignmentId === b.assignmentId;
+  return isTitled(a, b.assignmentTitle, b.subject);
 }
 
 // Deduplicate existing records on load
@@ -498,13 +534,10 @@ function sanitizeAndDeduplicate(data: DatabaseSchema): DatabaseSchema {
     if (!seenUserIds.has(idKey) && !seenUserEmails.has(emailKey)) {
       seenUserIds.add(idKey);
       seenUserEmails.add(emailKey);
-      if (!user.allocatedPassword) {
-        user.allocatedPassword = 'Paperless2026!';
-      }
-      if (!user.passwordHash) {
-        user.passwordHash = bcrypt.hashSync(user.allocatedPassword, 10);
-      }
-      uniqueUsers.push(user);
+      // Older versions kept the password itself. Only its hash is kept now.
+      const { allocatedPassword, ...account } = user as AdminUserRecord & { allocatedPassword?: string };
+      if (allocatedPassword) account.passwordHash = hashPassword(allocatedPassword);
+      uniqueUsers.push(account);
     }
   }
 
@@ -519,15 +552,9 @@ function sanitizeAndDeduplicate(data: DatabaseSchema): DatabaseSchema {
     }
   }
 
-  // Deduplicate submissions: (studentId + assignmentTitle)
-  const seenSubmissions = new Set<string>();
   const uniqueSubmissions: AdminSubmissionRecord[] = [];
   for (const sub of data.submissions) {
-    const key = `${sub.studentId.trim().toUpperCase()}_${sub.assignmentTitle.trim().toLowerCase()}`;
-    if (!seenSubmissions.has(key)) {
-      seenSubmissions.add(key);
-      uniqueSubmissions.push(sub);
-    }
+    if (!uniqueSubmissions.some((other) => isSameWork(other, sub))) uniqueSubmissions.push(sub);
   }
 
   return {
@@ -539,27 +566,77 @@ function sanitizeAndDeduplicate(data: DatabaseSchema): DatabaseSchema {
 }
 
 let currentDb: DatabaseSchema = loadDatabase();
+// The last state known to be on disk. A failed save goes back to it.
+let savedState = JSON.stringify({ ...currentDb, sessions: [] }, null, 2);
+// Goes up with every change, so the server can tell cheaply whether anybody has something new to see.
+let revision = 1;
+let lastBackup = 0;
 
-function writeJsonAtomically(file: string, value: unknown): void {
-  const tempFile = `${file}.tmp.${Date.now()}`;
-  fs.writeFileSync(tempFile, JSON.stringify(value, null, 2), 'utf-8');
-  fs.renameSync(tempFile, file);
+function undoUnsaved(): void {
+  currentDb = { ...JSON.parse(savedState), sessions: currentDb.sessions };
+  excelStamp = '';
 }
 
 export function saveDatabase(): void {
+  const text = JSON.stringify({ ...currentDb, sessions: [] }, null, 2);
   try {
-    writeJsonAtomically(SESSIONS_FILE, currentDb.sessions);
-    writeJsonAtomically(DB_FILE, { ...currentDb, sessions: [] });
+    writeAtomically(DB_FILE, text);
   } catch (err) {
-    console.error('Failed to atomically persist database to disk:', err);
+    console.error('Failed to save database.json:', err);
+    undoUnsaved();
+    throw new SaveError('Your change could not be saved, because the server could not write to its disk. Please try again.');
+  }
+  savedState = text;
+  revision++;
+  if (Date.now() - lastBackup > 60 * 60 * 1000) {
+    lastBackup = Date.now();
+    try {
+      writeAtomically(BACKUP_FILE, text);
+    } catch (err) {
+      console.error('Failed to refresh the backup copy:', err);
+    }
+  }
+}
+
+/** Losing this file only means signing in again, so a failure is logged and nothing is undone. */
+function saveSessions(): void {
+  try {
+    writeAtomically(SESSIONS_FILE, JSON.stringify(currentDb.sessions, null, 2));
+  } catch (err) {
+    console.error('Failed to save sessions.json:', err);
   }
 }
 
 /** Persists an account change to both the ledger and the authoritative workbook. */
 function saveUsers(): void {
-  saveUsersToExcel(currentDb.users);
+  try {
+    saveUsersToExcel(currentDb.users);
+  } catch (err) {
+    undoUnsaved();
+    throw err;
+  }
   saveDatabase();
 }
+
+let lastBlanking = 0;
+
+/** Replaces passwords typed into the workbook with their hashes. Retried while Excel has the file open. */
+function blankTypedPasswords(): void {
+  if (typedPasswords.length === 0 || Date.now() - lastBlanking < 15000) return;
+  lastBlanking = Date.now();
+  try {
+    saveUsersToExcel(currentDb.users);
+    typedPasswords = [];
+  } catch {
+    console.warn('[Excel Storage] users.xlsx still contains readable passwords. Close it in Excel so they can be hashed.');
+  }
+}
+
+// Bring the files up to date with what was loaded: hashed passwords, sessions in their own file, a fresh backup.
+blankTypedPasswords();
+if (!fs.existsSync(USERS_EXCEL_FILE) && currentDb.users.length > 0) saveUsersToExcel(currentDb.users);
+saveSessions();
+saveDatabase();
 
 function timeAgo(iso: string): string {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -568,6 +645,8 @@ function timeAgo(iso: string): string {
   if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
   return `${Math.floor(minutes / 1440)}d ago`;
 }
+
+const UNKNOWN_ACCOUNT_HASH = hashPassword(crypto.randomBytes(16).toString('hex'));
 
 export const db = {
   get data(): DatabaseSchema {
@@ -582,13 +661,9 @@ export const db = {
     saveUsersToExcel(currentDb.users);
   },
 
-  reloadUsersFromExcel(): AdminUserRecord[] {
-    const excelUsers = loadUsersFromExcel();
-    if (excelUsers.length > 0) {
-      currentDb.users = excelUsers;
-      saveDatabase();
-    }
-    return currentDb.users;
+  getRevision(): number {
+    this.getUsers();
+    return revision;
   },
 
   // ================= USERS & AUTH =================
@@ -600,8 +675,16 @@ export const db = {
       if (excelUsers.length > 0) {
         currentDb.users = excelUsers;
         excelStamp = stamp;
+        revision++;
+        // A new password signs the person out everywhere, just as it does in the admin console.
+        if (typedPasswords.length > 0) {
+          currentDb.sessions = currentDb.sessions.filter((s) => !typedPasswords.includes(s.userId));
+          saveSessions();
+          lastBlanking = 0;
+        }
       }
     }
+    blankTypedPasswords();
     return currentDb.users;
   },
   getUserById(id: string): AdminUserRecord | undefined {
@@ -613,7 +696,7 @@ export const db = {
     const clean = email.trim().toLowerCase();
     return currentDb.users.find((u) => u.email.trim().toLowerCase() === clean);
   },
-  addUser(user: AdminUserRecord, rawPassword?: string): { success: boolean; error?: string } {
+  addUser(user: AdminUserRecord, password: string): { success: boolean; error?: string } {
     this.getUsers();
     const idKey = user.id.trim().toUpperCase();
     const emailKey = user.email.trim().toLowerCase();
@@ -626,38 +709,31 @@ export const db = {
       return { success: false, error: `Email/Gmail "${user.email}" is already registered in the Excel sheet.` };
     }
 
-    const assignedPassword = (rawPassword && rawPassword.trim()) ? rawPassword.trim() : 'Paperless2026!';
-    user.allocatedPassword = assignedPassword;
-    user.passwordHash = bcrypt.hashSync(assignedPassword, 10);
+    // Marks and attendance are kept under the ID after an account is removed. A new person must not inherit them.
+    const earlier = [...currentDb.submissions, ...currentDb.attendance].find((r) => r.studentId.trim().toUpperCase() === idKey);
+    if (earlier && earlier.studentName.trim().toLowerCase() !== user.name.trim().toLowerCase()) {
+      return { success: false, error: `ID "${user.id}" still has school records for ${earlier.studentName}. Choose a different ID.` };
+    }
+
+    user.passwordHash = hashPassword(password);
 
     currentDb.users.unshift(user);
     saveUsers();
     return { success: true };
   },
-  verifyPassword(user: AdminUserRecord, plainPassword: string): boolean {
-    const inputPassword = String(plainPassword || '').trim();
-    if (!inputPassword) return false;
-
-    // Strict check: Must match the password allocated in Admin Access (stored in users.xlsx)
-    if (user.allocatedPassword) {
-      return user.allocatedPassword.trim() === inputPassword;
-    }
-
-    if (user.passwordHash) {
-      return bcrypt.compareSync(inputPassword, user.passwordHash);
-    }
-
-    return false;
+  /** Unknown accounts are checked too, so the time taken does not reveal which IDs exist. */
+  async verifyPassword(user: AdminUserRecord | undefined, password: string): Promise<boolean> {
+    const matches = await bcrypt.compare(password.trim(), user?.passwordHash || UNKNOWN_ACCOUNT_HASH);
+    return matches && !!user?.passwordHash;
   },
-  updateUserPassword(userId: string, newPlainPassword: string): boolean {
+  updateUserPassword(userId: string, newPassword: string): boolean {
     const user = this.getUserById(userId) || this.getUserByEmail(userId);
     if (!user) return false;
-    const cleanPass = String(newPlainPassword).trim();
-    user.allocatedPassword = cleanPass;
-    user.passwordHash = bcrypt.hashSync(cleanPass, 10);
+    user.passwordHash = hashPassword(newPassword);
+    saveUsers();
     // A new password signs the user out everywhere.
     currentDb.sessions = currentDb.sessions.filter((s) => s.userId !== user.id);
-    saveUsers();
+    saveSessions();
     return true;
   },
   removeUser(id: string): boolean {
@@ -668,6 +744,7 @@ export const db = {
       // Notes are private, so they must not pass to whoever is given this ID next.
       currentDb.notes = currentDb.notes.filter((n) => n.userId !== removed.id);
       saveUsers();
+      saveSessions();
       return true;
     }
     return false;
@@ -712,13 +789,23 @@ export const db = {
     }
     return exam;
   },
-  saveDatabase(): void {
+  getAttempt(examId: string, studentId: string): ExamAttempt | undefined {
+    return currentDb.attempts.find((a) => a.examId === examId && a.studentId === studentId);
+  },
+  /** Starts the clock the first time, and returns the same start time after that. */
+  startAttempt(examId: string, studentId: string): ExamAttempt {
+    const existing = this.getAttempt(examId, studentId);
+    if (existing) return existing;
+    const attempt: ExamAttempt = { examId, studentId, startedAt: new Date().toISOString() };
+    currentDb.attempts.push(attempt);
     saveDatabase();
+    return attempt;
   },
   removeExam(id: string): boolean {
     const idx = currentDb.exams.findIndex((e) => e.id === id);
     if (idx !== -1) {
       currentDb.exams.splice(idx, 1);
+      currentDb.attempts = currentDb.attempts.filter((a) => a.examId !== id);
       saveDatabase();
       return true;
     }
@@ -729,59 +816,44 @@ export const db = {
   getAttendance(): AdminAttendanceRecord[] {
     return currentDb.attendance;
   },
-  recordAttendance(record: AdminAttendanceRecord): void {
-    const key = `${record.studentId.trim().toUpperCase()}_${record.date}`;
-    const existingIndex = currentDb.attendance.findIndex(
-      (a) => `${a.studentId.trim().toUpperCase()}_${a.date}` === key
-    );
-
-    if (existingIndex !== -1) {
-      // Update in place rather than create duplicate
-      currentDb.attendance[existingIndex] = {
-        ...currentDb.attendance[existingIndex],
-        status: record.status,
-        time: record.time,
-        verifier: record.verifier
-      };
-    } else {
-      currentDb.attendance.unshift(record);
-    }
-    saveDatabase();
-  },
+  /** One record per student per day: marking somebody again replaces the earlier mark. */
   addAttendanceBatch(records: AdminAttendanceRecord[]): void {
-    for (const r of records) {
-      this.recordAttendance(r);
+    const keyOf = (r: AdminAttendanceRecord) => `${r.studentId.trim().toUpperCase()}_${r.date}`;
+    const positions = new Map(currentDb.attendance.map((r, i) => [keyOf(r), i]));
+    const added = new Map<string, AdminAttendanceRecord>();
+    for (const record of records) {
+      const at = positions.get(keyOf(record));
+      if (at === undefined) {
+        added.set(keyOf(record), record);
+      } else {
+        const { status, time, verifier } = record;
+        currentDb.attendance[at] = { ...currentDb.attendance[at], status, time, verifier };
+      }
     }
+    currentDb.attendance.unshift(...added.values());
+    saveDatabase();
   },
 
   // ================= SUBMISSIONS & ASSIGNMENTS =================
   getSubmissions(): AdminSubmissionRecord[] {
     return currentDb.submissions;
   },
+  /** Handing in again replaces ungraded work. Graded work and exams are final. */
   addSubmission(sub: AdminSubmissionRecord): { success: boolean; updated: boolean } {
-    const key = `${sub.studentId.trim().toUpperCase()}_${sub.assignmentTitle.trim().toLowerCase()}`;
-    const existingIndex = currentDb.submissions.findIndex(
-      (s) => `${s.studentId.trim().toUpperCase()}_${s.assignmentTitle.trim().toLowerCase()}` === key
-    );
-
-    if (existingIndex !== -1) {
-      // Update existing submission with new submission file/date
-      currentDb.submissions[existingIndex] = {
-        ...currentDb.submissions[existingIndex],
-        submittedAt: sub.submittedAt,
-        createdAt: sub.createdAt,
-        fileUrl: sub.fileUrl || currentDb.submissions[existingIndex].fileUrl,
-        answerText: sub.answerText || currentDb.submissions[existingIndex].answerText,
-        status: 'Pending',
-        score: null
+    const at = currentDb.submissions.findIndex((s) => isSameWork(s, sub));
+    const earlier = currentDb.submissions[at];
+    if (earlier && (earlier.examId || earlier.status === 'Graded')) return { success: false, updated: false };
+    if (earlier) {
+      currentDb.submissions[at] = {
+        ...earlier, ...sub, id: earlier.id,
+        fileUrl: sub.fileUrl || earlier.fileUrl,
+        answerText: sub.answerText || earlier.answerText
       };
-      saveDatabase();
-      return { success: true, updated: true };
+    } else {
+      currentDb.submissions.unshift(sub);
     }
-
-    currentDb.submissions.unshift(sub);
     saveDatabase();
-    return { success: true, updated: false };
+    return { success: true, updated: !!earlier };
   },
   gradeSubmission(id: string, score: number, feedback?: string): AdminSubmissionRecord | undefined {
     const sub = currentDb.submissions.find((s) => s.id === id);
@@ -848,6 +920,14 @@ export const db = {
     currentDb.handouts.unshift(handout);
     saveDatabase();
   },
+  removeHandout(id: string): HandoutRecord | undefined {
+    const removed = currentDb.handouts.find((h) => h.id === id);
+    if (removed) {
+      currentDb.handouts = currentDb.handouts.filter((h) => h !== removed);
+      saveDatabase();
+    }
+    return removed;
+  },
 
   // ================= ANNOUNCEMENTS =================
   getAnnouncements(): AdminAnnouncementRecord[] {
@@ -881,18 +961,23 @@ export const db = {
       icon
     });
     if (currentDb.activities.length > 100) currentDb.activities.pop();
-    saveDatabase();
+    try {
+      saveDatabase();
+    } catch {
+      // The change being logged is already saved, so a missing log line must not report it as failed.
+    }
   },
 
   // ================= SESSIONS & ACCESS CONTROL =================
-  createSession(userId: string, role: 'student' | 'teacher' | 'admin'): UserSession {
+  /** Seven days on a remembered device, otherwise one school day. */
+  createSession(userId: string, role: 'student' | 'teacher' | 'admin', remember: boolean): UserSession {
     // Drop expired sessions, and keep each account to its five most recent devices.
     const live = currentDb.sessions.filter((s) => new Date(s.expiresAt).getTime() > Date.now());
     const own = live.filter((s) => s.userId === userId).slice(-4);
     currentDb.sessions = live.filter((s) => s.userId !== userId || own.includes(s));
 
     const token = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + (remember ? 7 * 24 : 12) * 60 * 60 * 1000).toISOString();
     const session: UserSession = {
       token,
       userId,
@@ -901,7 +986,7 @@ export const db = {
       expiresAt
     };
     currentDb.sessions.push(session);
-    saveDatabase();
+    saveSessions();
     return session;
   },
   validateSession(token: string): UserSession | null {
@@ -916,7 +1001,7 @@ export const db = {
   },
   revokeSession(token: string): void {
     currentDb.sessions = currentDb.sessions.filter((s) => s.token !== token);
-    saveDatabase();
+    saveSessions();
   },
 
   // ================= FILES =================

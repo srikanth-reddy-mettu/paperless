@@ -94,7 +94,7 @@
                             <input type="checkbox" id="rememberMe" class="w-4 h-4 accent-leaf-400">
                             <span>Remember this device</span>
                         </label>
-                        <button type="button" onclick="fillDemoCredentials()" class="text-xs font-semibold text-leaf-300 hover:text-leaf-200 cursor-pointer transition-colors">Use demo account</button>
+                        <button type="button" id="demoAccountBtn" onclick="fillDemoCredentials()" class="hidden text-xs font-semibold text-leaf-300 hover:text-leaf-200 cursor-pointer transition-colors">Use demo account</button>
                     </div>
 
                     <div data-intro="field">
@@ -262,6 +262,10 @@
                                     <button type="submit" class="btn-quiet shrink-0 py-2">Add chapter</button>
                                 </form>
                             </div>
+                            <section id="classSharedNotes" class="hidden panel">
+                                <h3 class="panel-title mb-1">From your teachers</h3>
+                                <div id="classSharedNotesList" class="divide-y divide-white/8"></div>
+                            </section>
                             <div id="classChaptersGrid" data-stagger class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
                         </div>
 
@@ -442,6 +446,7 @@
                                             <button type="button" onclick="event.stopPropagation(); togglePadMenu()" aria-label="Note options" class="btn-quiet w-9 h-9 p-0"><i class="fa-solid fa-ellipsis-vertical"></i></button>
                                             <div id="padMenuDropdown" class="hidden absolute right-0 top-11 z-30 w-48 p-1.5 rounded-xl bg-slate-800 border border-white/12 shadow-2xl text-xs font-semibold text-slate-100">
                                                 <button type="button" onclick="printPadNote()" class="menu-item"><i class="fa-solid fa-print text-leaf-300"></i>Print or save as PDF</button>
+                                                <button type="button" id="padShareBtn" onclick="sharePadNote()" class="hidden menu-item"><i class="fa-solid fa-share-nodes text-leaf-300"></i>Share with a class</button>
                                                 <button type="button" onclick="deletePadNote()" class="menu-item text-rose-300"><i class="fa-solid fa-trash"></i>Delete note</button>
                                             </div>
                                         </div>
@@ -535,7 +540,7 @@
                         </div>
 
                         <div id="resourcesSection" class="hidden space-y-5">
-                            <p class="text-sm text-slate-300">Handouts and slates your teachers have shared.</p>
+                            <p class="text-sm text-slate-300">Notes, handouts and slates shared with your class.</p>
                             <div id="studentResourcesListContainer" data-stagger class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                         </div>
 
@@ -653,6 +658,10 @@
                                             <span id="handoutFileName" class="text-xs text-slate-300 truncate">Choose a file, up to 15MB</span>
                                             <input type="file" id="handoutFileInput" accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,.csv,.xlsx,.pptx" data-label="handoutFileName" data-empty="Choose a file, up to 15MB" onchange="showChosenFile(this)" class="sr-only">
                                         </label>
+                                    </div>
+                                    <div>
+                                        <label for="handoutBodyInput" class="field-label">Typed notes (optional)</label>
+                                        <textarea id="handoutBodyInput" rows="4" maxlength="50000" class="field"></textarea>
                                     </div>
                                     <button type="submit" id="handoutSubmitBtn" class="btn-primary w-full">Share with students</button>
                                 </form>
@@ -879,6 +888,7 @@
                     <button type="button" onclick="showAdminSection('adminExams')" id="adminNav-adminExams" class="nav-item"><i class="fa-solid fa-file-pen"></i><span class="grow">Examinations</span><span id="adminSidebarExamBadge" class="hidden tag tag-wait tabular-nums">0</span></button>
                     <button type="button" onclick="showAdminSection('adminAcademics')" id="adminNav-adminAcademics" class="nav-item"><i class="fa-solid fa-graduation-cap"></i><span class="grow">Academics</span></button>
                     <button type="button" onclick="showAdminSection('adminAttendance')" id="adminNav-adminAttendance" class="nav-item"><i class="fa-solid fa-clipboard-check"></i><span class="grow">Attendance &amp; Work</span></button>
+                    <button type="button" onclick="showAdminSection('adminNotes')" id="adminNav-adminNotes" class="nav-item"><i class="fa-solid fa-book-open"></i><span class="grow">Notes &amp; Handouts</span></button>
                     <button type="button" onclick="showAdminSection('adminAnnouncements')" id="adminNav-adminAnnouncements" class="nav-item"><i class="fa-solid fa-bullhorn"></i><span class="grow">Announcements</span></button>
                     <button type="button" onclick="showAdminSection('adminEcoImpact')" id="adminNav-adminEcoImpact" class="nav-item"><i class="fa-solid fa-seedling"></i><span class="grow">Eco Impact</span></button>
                     <button type="button" onclick="showAdminSection('adminSettings')" id="adminNav-adminSettings" class="nav-item"><i class="fa-solid fa-shield-halved"></i><span class="grow">Security &amp; Settings</span></button>
@@ -973,7 +983,7 @@
                     <div class="flex flex-wrap items-end justify-between gap-4">
                         <div>
                             <h1 class="font-serif text-2xl font-semibold tracking-tight text-slate-900">User management</h1>
-                            <p class="mt-1 text-sm text-slate-600">Accounts are kept in data/users.xlsx and checked at every sign-in.</p>
+                            <p class="mt-1 text-sm text-slate-600">Accounts are kept in data/users.xlsx. Passwords are stored scrambled, so they can be changed but not read.</p>
                         </div>
                         <div class="flex flex-wrap gap-3">
                             <a href="/api/admin/users/excel/download" download="EcoClass_Users.xlsx" class="btn-quiet"><i class="fa-solid fa-arrow-down text-emerald-600"></i>Download Excel</a>
@@ -1137,6 +1147,24 @@
                     </section>
                 </div>
 
+                <div id="adminNotesSection" class="hidden space-y-6">
+                    <div class="flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <h1 class="font-serif text-2xl font-semibold tracking-tight text-slate-900">Notes and handouts</h1>
+                            <p class="mt-1 text-sm text-slate-600">Students see these under Resources and in the Classnotes of the same subject.</p>
+                        </div>
+                        <button type="button" onclick="openShareNotes()" class="btn-primary"><i class="fa-solid fa-plus text-xs"></i>Share notes</button>
+                    </div>
+                    <div class="panel p-0">
+                        <div class="overflow-x-auto">
+                            <table class="data-table" style="min-width: 46rem">
+                                <thead><tr><th>Title</th><th>Subject</th><th>Class</th><th>Shared by</th><th>Date</th><th class="text-right">Actions</th></tr></thead>
+                                <tbody id="adminNotesTableBody" data-stagger></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="adminAnnouncementsSection" class="hidden space-y-6">
                     <div class="flex flex-wrap items-end justify-between gap-4">
                         <div>
@@ -1216,15 +1244,15 @@
                     <div class="panel grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
                         <div>
                             <h2 class="font-bold text-slate-900">Sessions</h2>
-                            <p class="mt-1 text-slate-600">A sign-in lasts 7 days. It ends early if the person signs out, their password changes or their account is removed.</p>
+                            <p class="mt-1 text-slate-600">A sign-in lasts 7 days on a remembered device and 12 hours on any other. It ends early if the person signs out, their password changes or their account is removed.</p>
                         </div>
                         <div>
                             <h2 class="font-bold text-slate-900">Passwords</h2>
-                            <p class="mt-1 text-slate-600">Administrators set them, and they are readable in data/users.xlsx. Keep that file off shared drives and public repositories.</p>
+                            <p class="mt-1 text-slate-600">Administrators set them, and only a scrambled form is stored. If someone forgets theirs, give them a new one.</p>
                         </div>
                         <div>
                             <h2 class="font-bold text-slate-900">Records</h2>
-                            <p class="mt-1 text-slate-600">Storage in use: <strong id="settingsStorageStatus" class="text-slate-900"></strong>. Back up the data folder to keep a copy.</p>
+                            <p class="mt-1 text-slate-600">Storage in use: <strong id="settingsStorageStatus" class="text-slate-900"></strong>. A backup copy is refreshed every hour in the same folder. Copy the folder elsewhere as well.</p>
                         </div>
                     </div>
                     <section class="panel p-0">
@@ -1242,6 +1270,7 @@
     </div>
 
     <datalist id="classList"></datalist>
+    <datalist id="teacherList"></datalist>
     <div id="padPrintSheet"></div>
 
     <!-- Workspace dialogs. They sit at body level so nothing can clip them. -->
@@ -1351,7 +1380,9 @@
         <div class="w-full max-w-5xl h-[86dvh] flex flex-col gap-4 rounded-3xl bg-slate-900 border border-white/12 shadow-2xl p-5 text-white">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h3 id="liveSlateClassName" class="font-serif text-xl font-semibold"></h3>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <label for="slateClassInput" class="text-xs font-semibold text-slate-300">Class</label>
+                    <input type="text" id="slateClassInput" value="Grade 11" list="classList" class="field w-32 py-2">
                     <button type="button" onclick="clearLiveSlateCanvas()" class="btn-quiet">Clear</button>
                     <button type="button" id="slateShareBtn" onclick="saveSlateNotes()" class="btn-primary"><i class="fa-solid fa-arrow-up-from-bracket"></i>Share with students</button>
                     <button type="button" data-close onclick="closeLiveSlate()" class="btn-quiet">Close</button>
@@ -1365,6 +1396,54 @@
                 <button type="button" onclick="setSlateTool('pen', '#f09a76')" data-color="#f09a76" aria-label="Orange chalk" class="ink-btn w-7 h-7" style="background: #f09a76"></button>
                 <button type="button" onclick="setSlateTool('eraser')" data-tool="eraser" data-autofocus class="tool-btn"><i class="fa-solid fa-eraser"></i>Eraser</button>
             </div>
+        </div>
+    </div>
+
+    <div id="noteReaderModal" class="fixed inset-0 z-[56] bg-black/60 hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-3xl bg-[#fffdf7] text-slate-900 shadow-2xl">
+            <div class="flex items-start justify-between gap-4 px-6 pt-5 pb-3 border-b border-slate-200 shrink-0">
+                <div class="min-w-0">
+                    <h3 id="noteReaderTitle" class="font-serif text-xl font-semibold"></h3>
+                    <p id="noteReaderMeta" class="mt-1 text-xs text-slate-600"></p>
+                </div>
+                <button type="button" data-close data-autofocus onclick="closeNoteReader()" aria-label="Close" class="w-9 h-9 shrink-0 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="px-6 py-5 overflow-y-auto">
+                <p id="noteReaderBody" class="whitespace-pre-wrap break-words leading-relaxed"></p>
+                <div id="noteReaderFile"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="shareNotesModal" class="surface-light fixed inset-0 z-[60] bg-slate-950/50 hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-white shadow-2xl p-6 text-slate-800">
+            <div class="flex items-center justify-between gap-4 mb-4">
+                <h3 class="font-serif text-xl font-semibold text-slate-900">Share notes with students</h3>
+                <button type="button" data-close onclick="closeShareNotes()" aria-label="Close" class="w-9 h-9 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="shareNotesForm" onsubmit="handleShareNotes(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                    <label for="shareNotesTitle" class="field-label">Title</label>
+                    <input type="text" id="shareNotesTitle" required maxlength="160" class="field">
+                </div>
+                <div>
+                    <label for="shareNotesSubject" class="field-label">Subject</label>
+                    <select id="shareNotesSubject" data-subjects class="field"></select>
+                </div>
+                <div>
+                    <label for="shareNotesClass" class="field-label">Class</label>
+                    <input type="text" id="shareNotesClass" value="All classes" list="classList" required class="field">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="shareNotesBody" class="field-label">Notes</label>
+                    <textarea id="shareNotesBody" rows="8" maxlength="50000" class="field"></textarea>
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="shareNotesFile" class="field-label">Document (optional)</label>
+                    <input type="file" id="shareNotesFile" accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.webp,.csv,.xlsx,.pptx" class="field file-field">
+                </div>
+                <button type="submit" id="shareNotesSubmitBtn" class="btn-primary sm:col-span-2">Share with students</button>
+            </form>
         </div>
     </div>
 
@@ -1686,7 +1765,7 @@
         let bookPenColor = '#0f172a';
         let bookPenSize = 3.5;
         const defaultSubjectChapters = ['Chapter 1: Introduction', 'Chapter 2: Core Concepts', 'Chapter 3: Practice', 'Chapter 4: Revision'];
-        let subjectChaptersMap = loadStored('ecoed_subject_chapters_v1', {});
+        let subjectChaptersMap = {};
 
         let facultySubmissionsList = [];
         let facultyAttendanceList = [];
@@ -1857,9 +1936,10 @@
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Signing in...</span>';
             try {
-                const data = await api('/api/auth/login', { method: 'POST', body: { email, password } });
+                const remember = document.getElementById('rememberMe').checked;
+                const data = await api('/api/auth/login', { method: 'POST', body: { email, password, remember } });
                 // "Remember this device" keeps the session after the browser closes.
-                const store = document.getElementById('rememberMe').checked ? localStorage : sessionStorage;
+                const store = remember ? localStorage : sessionStorage;
                 clearStoredSession();
                 store.setItem('ecoed_token', data.token);
                 document.getElementById('passwordInput').value = '';
@@ -1881,38 +1961,60 @@
 
         async function startSession(user) {
             currentUser = user;
-            loadPersonalNotebooks();
-            await loadSchedule();
+            // Taken before anything loads, so a change made meanwhile is still noticed.
+            syncState = null;
+            await Promise.all([checkForChanges(), loadPersonalNotebooks(), loadSchedule()]);
+            if (currentUser !== user) return;
             if (user.role !== 'student') loadClassList();
             applyUserWorkspace(user.role);
         }
 
         // Suggests the classes that have students: each grade as a whole, then its sections.
         async function loadClassList() {
-            const { students } = await api('/api/roster').catch(() => ({ students: [] }));
+            const { students, teachers } = await api('/api/roster').catch(() => ({ students: [], teachers: [] }));
             const sections = students.map(s => s.dept.split('(')[0].trim());
             const classes = [...new Set([...sections.map(c => c.split('-')[0]), ...sections])].sort();
-            document.getElementById('classList').innerHTML = classes.map(c => `<option value="${escapeHtml(c)}">`).join('');
+            document.getElementById('teacherList').innerHTML = teachers.map(t => `<option value="${escapeHtml(t.name)}">`).join('');
+            document.getElementById('classList').innerHTML = ['All classes', ...classes].map(c => `<option value="${escapeHtml(c)}">`).join('');
         }
 
-        // Picks up a remembered session after a page reload.
+        // Picks up a session after a page reload. Only the server saying "no" ends it: a dropped connection is retried.
         async function restoreSession() {
-            if (!getToken()) return;
+            if (!getToken() || currentUser) return;
             const login = document.getElementById('mainContainer');
             login.classList.add('hidden');
+            let user;
             try {
-                const { user } = await api('/api/auth/me');
-                await startSession(user);
-            } catch {
-                clearStoredSession();
+                ({ user } = await api('/api/auth/me'));
+            } catch (err) {
                 login.classList.remove('hidden');
+                if (err.status === 401) {
+                    clearStoredSession();
+                    return;
+                }
+                showLoginError('The school server is not answering. Trying again...');
+                setTimeout(restoreSession, 4000);
+                return;
             }
+            // Someone may have signed in by hand while this was waiting.
+            if (currentUser) return;
+            showLoginError('');
+            await startSession(user);
         }
 
         // Returns to the sign-in screen and forgets everything about the previous user.
         function endSession(message, kind) {
+            flushNotebooks();
+            stopExamClock();
             clearStoredSession();
             currentUser = null;
+            syncState = null;
+            pendingChanges.clear();
+            document.querySelectorAll('[data-new]').forEach(tag => tag.remove());
+            slateBoards = {};
+            homeworkTarget = null;
+            forumThreads = [];
+            openThreadId = null;
             clearTimeout(padSaveTimer);
             padNotes = [];
             padOpenId = null;
@@ -1956,6 +2058,7 @@
             setText('sidebarUserName', currentUser.name);
             setText('sidebarUserSubtitle', currentUser.id);
             setText('sidebarRoleBadge', previewing ? 'Previewing' : currentUser.roleLabel);
+            document.getElementById('padShareBtn').classList.toggle('hidden', currentUser.role === 'student');
             setText('portalStatusText', view.label);
             setText('portalGreeting', `${greeting()}, ${currentUser.name.replace(/^(Dr|Mr|Mrs|Ms|Prof)\.\s*/, '').split(' ')[0]}`);
             setText('portalDate', new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }));
@@ -1978,8 +2081,109 @@
             return name.replace(/^(Dr|Mr|Mrs|Ms|Prof)\.\s*/, '').split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase();
         }
 
+        // =========================================================================
+        // Keeping open pages up to date
+        // =========================================================================
+
+        // The section on screen, and the last fingerprint of each list this person can see.
+        let openSection = '';
+        let syncState = null;
+        let checkingForChanges = false;
+        // Lists that changed while the person was busy with a dialog or a reply.
+        const pendingChanges = new Set();
+
+        // Which lists each section shows, and how to redraw it. Sections not named here hold no shared records.
+        const LIVE_SECTIONS = {
+            dashboard: [['submissions', 'assignments', 'announcements', 'attendance', 'schedule'], () => loadStudentDashboardAnalytics()],
+            exams: [['exams'], () => loadStudentExams()],
+            assignments: [['submissions'], () => loadStudentSubmissions()],
+            forum: [['forum'], () => loadForum()],
+            resources: [['handouts'], () => loadStudentResources()],
+            classChapters: [['handouts'], () => loadClassSharedNotes(activeClassSubject)],
+            schedule: [['schedule'], () => renderScheduleTimeline()],
+            writingpad: [['notes'], () => refreshWritingPad()],
+            teacherDashboard: [['submissions', 'announcements', 'attendance', 'schedule', 'people'], () => renderTeacherDashboardContent()],
+            teacherSchedule: [['schedule'], () => renderTeacherLectures()],
+            teacherSubmissions: [['submissions'], () => loadFacultySubmissions()],
+            teacherHandouts: [['handouts'], () => loadFacultyHandouts()],
+            teacherAttendance: [['attendance', 'people'], () => loadFacultyAttendance()],
+            teacherExams: [['exams'], () => loadTeacherExams()],
+            teacherGrading: [['submissions'], () => refreshGrading()],
+            adminDashboard: [['submissions', 'attendance', 'exams', 'people', 'announcements', 'handouts'], () => loadAdminDashboardData()],
+            adminUsers: [['people'], () => loadAdminUsers()],
+            adminExams: [['exams', 'submissions'], () => loadAdminExams()],
+            adminAcademics: [['exams', 'submissions', 'people'], () => showAdminSection('adminAcademics')],
+            adminAttendance: [['attendance', 'submissions'], () => loadAdminAttendanceAndSubmissions()],
+            adminNotes: [['handouts'], () => loadAdminNotes()],
+            adminAnnouncements: [['announcements'], () => loadAdminAnnouncements()],
+            adminEcoImpact: [['exams', 'submissions', 'attendance', 'announcements'], () => showAdminSection('adminEcoImpact')]
+        };
+
+        // What to tell a student when a list gains something, and the menu item it is under.
+        const STUDENT_NEWS = {
+            handouts: ['New notes have been shared with your class.', 'navResources', 'resources'],
+            exams: ['An exam is open for you.', 'navExams', 'exams'],
+            assignments: ['You have new homework.', 'navDashboard', 'dashboard'],
+            submissions: ['Your work has been marked.', 'navAssignments', 'assignments'],
+            announcements: ['There is a new school notice.', 'navDashboard', 'dashboard']
+        };
+
+        async function checkForChanges() {
+            if (!currentUser || checkingForChanges) return;
+            checkingForChanges = true;
+            const user = currentUser;
+            try {
+                const { state } = await api('/api/sync');
+                if (currentUser !== user) return;
+                const before = syncState;
+                syncState = state;
+                const badge = document.getElementById('teacherSubmissionsCountBadge');
+                if (user.role !== 'student') showPendingBadge(badge, state.submissions.count);
+                if (!before) return;
+                const changed = Object.keys(state).filter(name => state[name].version !== before[name]?.version);
+                changed.forEach(name => pendingChanges.add(name));
+                if (changed.includes('schedule')) await loadSchedule(true);
+                if (changed.includes('people') && user.role !== 'student') loadClassList();
+                if (user.role === 'student') {
+                    changed.filter(name => STUDENT_NEWS[name] && state[name].count > before[name].count).forEach(name => {
+                        const [message, navId, section] = STUDENT_NEWS[name];
+                        showToast(message, 'info');
+                        if (openSection !== section) markNew(document.getElementById(navId));
+                    });
+                }
+                redrawChanged();
+            } catch {
+                // The next check tries again; a failed one must not interrupt anybody's work.
+            } finally {
+                checkingForChanges = false;
+            }
+        }
+
+        // Redraws the section on screen if its records changed, unless that would disturb something being typed.
+        function redrawChanged() {
+            const dialogOpen = document.querySelector('[id$="Modal"]:not(.hidden)');
+            const replying = [...document.querySelectorAll('#forumThreadsContainer input')].some(input => input.value.trim());
+            if (dialogOpen || (openSection === 'forum' && replying)) return;
+            const [lists, redraw] = LIVE_SECTIONS[openSection] || [[], null];
+            const due = lists.some(name => pendingChanges.has(name));
+            // Other sections read fresh records when they are opened.
+            pendingChanges.clear();
+            if (due) redraw();
+        }
+
+        function markNew(button) {
+            if (!button.querySelector('[data-new]')) button.insertAdjacentHTML('beforeend', '<span data-new class="tag tag-leaf">New</span>');
+        }
+
+        function showPendingBadge(badge, pending) {
+            badge.innerText = String(pending);
+            badge.setAttribute('aria-label', `${pending} waiting for a grade`);
+            badge.classList.toggle('hidden', pending === 0);
+        }
+
         // Shows one workspace section and hides every other, student or teacher.
         function showOnly(sectionId) {
+            openSection = sectionId.replace(/Section$/, '');
             closeAllMenus();
             // On small screens the menu covers the page, so it folds away after each choice.
             setSidebar(window.innerWidth >= 1024);
@@ -1999,6 +2203,7 @@
                 if (active) link.setAttribute('aria-current', 'page');
                 else link.removeAttribute('aria-current');
             });
+            document.getElementById(buttonId).querySelector('[data-new]')?.remove();
             window.EcoMotion?.pill(nav, document.getElementById(buttonId));
         }
 
@@ -2129,26 +2334,96 @@
             }
         }
 
-        // Notebooks live on this device, separately for each person who signs in.
-        function loadPersonalNotebooks() {
-            const id = currentUser.id;
-            const starter = ['Physics scratchpad', 'Maths rough work'].map((name, i) => ({ id: i + 1, name, pagesData: [null], editedAt: null }));
-            roughNotebooks = loadStored(`ecoed_rough_${id}`, starter);
-            // Class notes used to be shared by everyone on the device: the first person to sign in keeps them.
-            const legacy = loadStored('ecoed_class_notebooks_v1', {});
-            classNotebooks = loadStored(`ecoed_classnotes_${id}`, legacy);
-            localStorage.removeItem('ecoed_class_notebooks_v1');
-            saveNotebooks();
+        // Notebooks live on this device, separately for each person who signs in. They are kept in IndexedDB,
+        // which has room for thousands of pages; localStorage was full after about seventeen.
+        let notebookDb = null;
+        const unsavedBooks = new Map();
+        let notebookTimer = null;
+
+        function openNotebookDb() {
+            notebookDb ||= new Promise((resolve, reject) => {
+                const request = indexedDB.open('ecoed', 1);
+                request.onupgradeneeded = () => request.result.createObjectStore('books');
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+            return notebookDb;
         }
 
-        function saveNotebooks() {
+        // Runs `work` on the notebook store and resolves once the browser has really stored the result.
+        async function withBooks(mode, work) {
+            const db = await openNotebookDb();
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction('books', mode);
+                const request = work(transaction.objectStore('books'));
+                transaction.oncomplete = () => resolve(request?.result);
+                transaction.onerror = transaction.onabort = () => reject(transaction.error);
+            });
+        }
+
+        const bookKey = (kind, name) => `${currentUser.id}|${kind}|${name}`;
+
+        async function loadPersonalNotebooks() {
+            const user = currentUser;
+            const id = user.id;
+            subjectChaptersMap = loadStored(`ecoed_subject_chapters_${id}`, loadStored('ecoed_subject_chapters_v1', {}));
+            roughNotebooks = ['Physics scratchpad', 'Maths rough work'].map((name, i) => ({ id: i + 1, name, pagesData: [null], editedAt: null }));
+            classNotebooks = {};
             try {
-                localStorage.setItem(`ecoed_rough_${currentUser.id}`, JSON.stringify(roughNotebooks));
-                localStorage.setItem(`ecoed_classnotes_${currentUser.id}`, JSON.stringify(classNotebooks));
-                return true;
+                await moveOldNotebooks(id);
+                const read = async kind => {
+                    const range = IDBKeyRange.bound(`${id}|${kind}|`, `${id}|${kind}|\uffff`);
+                    const [keys, books] = await Promise.all([withBooks('readonly', s => s.getAllKeys(range)), withBooks('readonly', s => s.getAll(range))]);
+                    return keys.map((key, i) => [key.split('|').slice(2).join('|'), books[i]]);
+                };
+                const [rough, classes, started] = await Promise.all([read('rough'), read('class'), withBooks('readonly', s => s.get(`${id}|started`))]);
+                if (currentUser !== user) return;
+                classNotebooks = Object.fromEntries(classes);
+                if (started) roughNotebooks = rough.map(([, book]) => book).sort((a, b) => b.id - a.id);
+                else await withBooks('readwrite', s => {
+                    roughNotebooks.forEach(book => s.put(book, `${id}|rough|${book.id}`));
+                    return s.put(true, `${id}|started`);
+                });
             } catch {
-                showToast('This device is out of space, so your latest page was not saved. Export or delete a notebook.', 'error');
-                return false;
+                showToast('This browser is not letting the site keep notebooks, so pages you draw will be lost when you leave.', 'error');
+            }
+        }
+
+        // Older versions kept notebooks in localStorage. The old copy goes only once the new one is stored.
+        async function moveOldNotebooks(id) {
+            const rough = loadStored(`ecoed_rough_${id}`, null);
+            // Class notes used to be shared by everyone on the device: the first person to sign in keeps them.
+            const classes = loadStored(`ecoed_classnotes_${id}`, null) || loadStored('ecoed_class_notebooks_v1', null);
+            if (!rough && !classes) return;
+            await withBooks('readwrite', s => {
+                (rough || []).forEach(book => s.put(book, `${id}|rough|${book.id}`));
+                Object.entries(classes || {}).forEach(([name, book]) => s.put(book, `${id}|class|${name}`));
+                return rough ? s.put(true, `${id}|started`) : null;
+            });
+            [`ecoed_rough_${id}`, `ecoed_classnotes_${id}`, 'ecoed_class_notebooks_v1'].forEach(key => localStorage.removeItem(key));
+        }
+
+        // Saves a notebook shortly after the last change to it, so quick strokes share one write.
+        function saveBook(book) {
+            const name = Object.keys(classNotebooks).find(key => classNotebooks[key] === book);
+            unsavedBooks.set(name ? bookKey('class', name) : bookKey('rough', book.id), book);
+            clearTimeout(notebookTimer);
+            notebookTimer = setTimeout(flushNotebooks, 400);
+        }
+
+        async function flushNotebooks() {
+            clearTimeout(notebookTimer);
+            if (unsavedBooks.size === 0) return;
+            const books = [...unsavedBooks];
+            unsavedBooks.clear();
+            const status = document.getElementById('autoSavedTime');
+            try {
+                await withBooks('readwrite', s => { books.forEach(([key, book]) => s.put(book, key)); });
+                status.innerText = `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+            } catch {
+                books.forEach(([key, book]) => { if (!unsavedBooks.has(key)) unsavedBooks.set(key, book); });
+                status.innerText = 'Not saved';
+                showToast('This device could not save your latest page. Free some space, then write on the page again.', 'error');
             }
         }
 
@@ -2204,7 +2479,7 @@
                 return;
             }
             roughNotebooks.unshift({ id: Date.now(), name, pagesData: [null], editedAt: null });
-            if (!saveNotebooks()) return;
+            saveBook(roughNotebooks[0]);
             input.value = '';
             document.getElementById('createNotebookCard').classList.add('hidden');
             renderRoughNotebooks();
@@ -2217,7 +2492,9 @@
             if (!note) return;
             openAdminConfirmModal('Delete this notebook?', `"${note.name}" and its ${plural(note.pagesData.length, 'page')} will be removed from this device. This cannot be undone.`, 'Delete notebook', () => {
                 roughNotebooks = roughNotebooks.filter(n => n.id !== id);
-                saveNotebooks();
+                const key = bookKey('rough', id);
+                unsavedBooks.delete(key);
+                withBooks('readwrite', s => s.delete(key)).catch(() => showToast('That notebook could not be removed from this device.', 'error'));
                 activeNotebookId = null;
                 showSection('roughnotes');
                 showToast('Notebook deleted.');
@@ -2307,6 +2584,25 @@
             document.getElementById('breadcrumbTitle').innerText = 'Classnotes';
             document.getElementById('chaptersSubjectTitle').innerText = subject;
             renderSubjectChapters(subject);
+            document.getElementById('classSharedNotes').classList.add('hidden');
+            loadClassSharedNotes(subject);
+        }
+
+        // Notes staff have shared for this subject sit above the student's own chapters.
+        async function loadClassSharedNotes(subject) {
+            const { handouts } = await api('/api/admin/handouts').catch(() => ({ handouts: [] }));
+            if (subject !== activeClassSubject) return;
+            sharedNotes = handouts;
+            const mine = handouts.filter(h => (shelfFor(h.subject) || h.subject) === subject);
+            document.getElementById('classSharedNotes').classList.toggle('hidden', mine.length === 0);
+            document.getElementById('classSharedNotesList').innerHTML = mine.map(h => `
+                <div class="flex items-center justify-between gap-4 py-3">
+                    <span class="min-w-0">
+                        <span class="block text-sm font-bold text-white truncate">${escapeHtml(h.title)}</span>
+                        <span class="block text-xs text-slate-400">${escapeHtml([h.sharedBy, h.date].filter(Boolean).join(' · '))}</span>
+                    </span>
+                    ${sharedNoteAction(h)}
+                </div>`).join('');
         }
 
         function renderSubjectChapters(subject) {
@@ -2340,7 +2636,7 @@
                 return;
             }
             subjectChaptersMap[activeClassSubject].push(name);
-            localStorage.setItem('ecoed_subject_chapters_v1', JSON.stringify(subjectChaptersMap));
+            localStorage.setItem(`ecoed_subject_chapters_${currentUser.id}`, JSON.stringify(subjectChaptersMap));
             input.value = '';
             renderSubjectChapters(activeClassSubject);
             window.EcoMotion?.arrive(document.getElementById('classChaptersGrid').lastElementChild);
@@ -2384,8 +2680,8 @@
             if (!book) return;
             book.pagesData[currentBookPageIndex] = document.getElementById('bookWritingCanvas').toDataURL();
             book.editedAt = new Date().toISOString();
-            const saved = saveNotebooks();
-            document.getElementById('autoSavedTime').innerText = saved ? `Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Not saved';
+            document.getElementById('autoSavedTime').innerText = 'Saving...';
+            saveBook(book);
         }
 
         // Strokes are saved as they finish, so turning a page only has to redraw.
@@ -2410,7 +2706,8 @@
             const book = getActiveBookObject();
             if (!book) return;
             book.pagesData.push(null);
-            if (saveNotebooks()) turnToBookPage(book.pagesData.length - 1);
+            saveBook(book);
+            turnToBookPage(book.pagesData.length - 1);
         }
 
         function toggleCardMenu(id) {
@@ -2531,6 +2828,12 @@
             }));
         }
 
+        // Teachers see the lessons under their own name; an administrator previewing the portal sees them all.
+        function myLessonsToday() {
+            const plain = name => name.toLowerCase().replace(/^(dr|mr|mrs|ms|prof|eng|smt|sri)\.?\s+/, '').trim();
+            return lessonsToday().filter(p => currentUser.role !== 'teacher' || plain(p.teacher) === plain(currentUser.name));
+        }
+
         function shelfFor(subject) {
             return NOTE_SHELVES.find(([pattern]) => pattern.test(subject))?.[1];
         }
@@ -2585,12 +2888,16 @@
                             <span class="block text-sm font-bold text-white truncate">${escapeHtml(hw.title)}</span>
                             <span class="block text-xs ${/Overdue|today|tomorrow/.test(dueLabel(hw.dueDate)) ? 'text-amber-300 font-semibold' : 'text-slate-400'}">${escapeHtml(hw.subject)} · ${dueLabel(hw.dueDate)}</span>
                         </span>
-                        <button type="button" onclick="openHomeworkSubmitModal(${jsArg(hw.title)}, ${jsArg(hw.subject)})" class="btn-quiet shrink-0 py-2">Submit</button>
+                        <button type="button" onclick="openHomeworkSubmitModal(${jsArg(hw.title)}, ${jsArg(hw.subject)}, ${jsArg(hw.id)})" class="btn-quiet shrink-0 py-2">Submit</button>
                     </div>`).join('');
         }
 
-        function openHomeworkSubmitModal(title, subject) {
+        // The homework chosen from the list. Editing the title turns it back into a free submission.
+        let homeworkTarget = null;
+
+        function openHomeworkSubmitModal(title, subject, id) {
             showSection('assignments');
+            homeworkTarget = { id, title };
             document.getElementById('stuAssignTitleInput').value = title;
             const select = document.getElementById('stuAssignSubjectSelect');
             const match = [...select.options].find(o => shelfFor(o.value) === shelfFor(subject));
@@ -2613,7 +2920,7 @@
                             </td>
                             <td class="py-3 pr-3 text-slate-300">${escapeHtml(s.subject)}</td>
                             <td class="py-3 pr-3 text-slate-400 whitespace-nowrap">${escapeHtml(s.submittedAt)}</td>
-                            <td class="py-3 pr-3"><span class="tag ${s.status === 'Graded' ? 'tag-good' : 'tag-wait'}">${s.status === 'Graded' ? 'Graded' : 'Awaiting grade'}</span></td>
+                            <td class="py-3 pr-3"><span class="tag ${s.status === 'Graded' ? 'tag-good' : 'tag-wait'}">${s.status === 'Graded' ? 'Graded' : 'Awaiting grade'}</span>${s.late ? ' <span class="tag tag-wait">Late</span>' : ''}</td>
                             <td class="py-3 text-right font-bold tabular-nums ${typeof s.score === 'number' ? 'text-white' : 'text-slate-500'}">${typeof s.score === 'number' ? `${s.score}/100` : ''}</td>
                         </tr>`).join('');
             } catch (err) {
@@ -2630,9 +2937,10 @@
                 const title = document.getElementById('stuAssignTitleInput').value.trim();
                 await api('/api/submissions', {
                     method: 'POST',
-                    body: { assignmentTitle: title, subject: document.getElementById('stuAssignSubjectSelect').value, fileUrl: upload?.url }
+                    body: { assignmentId: homeworkTarget?.title === title ? homeworkTarget.id : undefined, assignmentTitle: title, subject: document.getElementById('stuAssignSubjectSelect').value, fileUrl: upload?.url }
                 });
                 form.reset();
+                homeworkTarget = null;
                 await loadStudentSubmissions();
                 window.EcoMotion?.arrive(document.getElementById('studentSubmissionsTableBody').firstElementChild);
                 showToast(`"${title}" submitted.`);
@@ -2678,22 +2986,31 @@
             return `ecoed_exam_${currentUser.id}_${examId}`;
         }
 
-        // Starts or resumes an attempt. The clock keeps running if the page is closed or reloaded.
-        function openStudentExamSession(examId) {
+        // Starts or resumes an attempt. The server keeps the start time, so the clock runs on if the page is closed.
+        async function openStudentExamSession(examId) {
             const exam = studentExams.find(x => x.id === examId);
             if (!exam) return;
-            if (currentUser.role !== 'student') {
+            const user = currentUser;
+            if (user.role !== 'student') {
                 showToast('Only students can sit an exam.', 'info');
                 return;
             }
-            const saved = loadStored(examKey(examId), null) || { startedAt: Date.now(), answer: '' };
-            localStorage.setItem(examKey(examId), JSON.stringify(saved));
-            clearInterval(examSession?.timer);
-            examSession = { exam, endsAt: saved.startedAt + exam.duration * 60000, startedAt: saved.startedAt };
+            let elapsedMs;
+            try {
+                ({ elapsedMs } = await api(`/api/exams/${encodeURIComponent(examId)}/start`, { method: 'POST' }));
+            } catch (err) {
+                showToast(err.message, 'error');
+                return;
+            }
+            if (currentUser !== user) return;
+            const saved = loadStored(examKey(examId), null) || { answer: '' };
+            stopExamClock();
+            examSession = { exam, endsAt: Date.now() - elapsedMs + exam.duration * 60000 };
+            document.getElementById('examAnswerInput').value = saved.answer;
+            saveExamDraft();
 
             document.getElementById('examSessionTitle').innerText = exam.title;
             document.getElementById('examSessionMeta').innerText = `${exam.subject} · ${exam.totalMarks} marks · one attempt`;
-            document.getElementById('examAnswerInput').value = saved.answer;
             document.getElementById('examAnswerFile').value = '';
             const paper = document.getElementById('examSessionPaper');
             paper.classList.toggle('hidden', !exam.pdfUrl);
@@ -2704,7 +3021,16 @@
             tickExam();
         }
 
+        // Ends the attempt on this screen and wipes the answer from it, so it can never go in under another name.
+        function stopExamClock() {
+            clearInterval(examSession?.timer);
+            examSession = null;
+            document.getElementById('examAnswerInput').value = '';
+            document.getElementById('examAnswerFile').value = '';
+        }
+
         function tickExam() {
+            if (!examSession) return;
             const left = Math.max(0, Math.round((examSession.endsAt - Date.now()) / 1000));
             const clock = document.getElementById('examTimer');
             clock.innerText = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
@@ -2721,11 +3047,15 @@
         }
 
         function saveExamDraft() {
-            localStorage.setItem(examKey(examSession.exam.id), JSON.stringify({ startedAt: examSession.startedAt, answer: document.getElementById('examAnswerInput').value }));
+            try {
+                localStorage.setItem(examKey(examSession.exam.id), JSON.stringify({ answer: document.getElementById('examAnswerInput').value }));
+            } catch {
+                showToast('This device cannot keep a draft. Submit your answer before leaving this page.', 'error');
+            }
         }
 
         function closeExamSession() {
-            clearInterval(examSession?.timer);
+            stopExamClock();
             document.getElementById('examSessionModal').classList.add('hidden');
             document.getElementById('examSessionPaper').src = 'about:blank';
             loadStudentExams();
@@ -2736,18 +3066,24 @@
         }
 
         async function submitExam() {
+            // The clock can run out while an answer is already on its way.
+            if (!examSession || examSession.submitting) return;
+            const session = examSession;
+            session.submitting = true;
             await withBusyButton(document.getElementById('examSubmitBtn'), 'Submitting...', async () => {
-                const { exam } = examSession;
+                const { exam } = session;
+                const answerText = document.getElementById('examAnswerInput').value;
                 const file = document.getElementById('examAnswerFile').files[0];
                 const upload = file ? await uploadFile(file) : null;
                 await api(`/api/exams/${encodeURIComponent(exam.id)}/submit`, {
                     method: 'POST',
-                    body: { answerText: document.getElementById('examAnswerInput').value, fileUrl: upload?.url }
+                    body: { answerText, fileUrl: upload?.url }
                 });
                 localStorage.removeItem(examKey(exam.id));
                 closeExamSession();
                 showToast(`"${exam.title}" submitted. Your teacher will mark it.`);
             });
+            session.submitting = false;
         }
 
         async function loadForum() {
@@ -2832,10 +3168,35 @@
             });
         }
 
+        // The shared notes behind the Read buttons on screen.
+        let sharedNotes = [];
+
+        function sharedNoteAction(h) {
+            if (h.body) return `<button type="button" onclick="openNoteReader(${jsArg(h.id)})" class="btn-quiet self-start py-2 shrink-0"><i class="fa-solid fa-book-open text-leaf-300"></i>Read notes</button>`;
+            if (h.fileUrl) return `<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="btn-quiet self-start py-2 shrink-0"><i class="fa-solid fa-arrow-down text-leaf-300"></i>Open document</a>`;
+            return '<span class="text-xs text-slate-400 shrink-0">No document attached</span>';
+        }
+
+        function openNoteReader(id) {
+            const note = sharedNotes.find(h => h.id === id);
+            if (!note) return;
+            document.getElementById('noteReaderTitle').innerText = note.title;
+            document.getElementById('noteReaderMeta').innerText = [note.subject, note.classGrade, note.sharedBy, note.date].filter(Boolean).join(' · ');
+            document.getElementById('noteReaderBody').innerText = note.body || '';
+            document.getElementById('noteReaderFile').innerHTML = note.fileUrl
+                ? `<a href="${escapeHtml(note.fileUrl)}" target="_blank" rel="noopener" class="mt-5 inline-block text-sm font-semibold text-leaf-700 underline">Open the attached document</a>` : '';
+            document.getElementById('noteReaderModal').classList.remove('hidden');
+        }
+
+        function closeNoteReader() {
+            document.getElementById('noteReaderModal').classList.add('hidden');
+        }
+
         async function loadStudentResources() {
             const container = document.getElementById('studentResourcesListContainer');
             try {
                 const { handouts } = await api('/api/admin/handouts');
+                sharedNotes = handouts;
                 container.innerHTML = handouts.length === 0
                     ? '<p class="col-span-full empty-note">Your teachers have not shared any handouts yet.</p>'
                     : handouts.map(h => `
@@ -2843,10 +3204,9 @@
                             <div>
                                 <div class="flex items-center justify-between text-xs text-slate-400"><span class="tag">${escapeHtml(h.subject)}</span><span>${escapeHtml(h.date)}</span></div>
                                 <h3 class="mt-3 text-sm font-bold text-white">${escapeHtml(h.title)}</h3>
+                                ${h.sharedBy ? `<p class="mt-1 text-xs text-slate-400">${escapeHtml(h.sharedBy)}</p>` : ''}
                             </div>
-                            ${h.fileUrl
-                                ? `<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="btn-quiet self-start py-2"><i class="fa-solid fa-arrow-down text-leaf-300"></i>Open document</a>`
-                                : '<span class="text-xs text-slate-400">No document attached</span>'}
+                            ${sharedNoteAction(h)}
                         </article>`).join('');
             } catch (err) {
                 container.innerHTML = `<p class="col-span-full empty-note">${escapeHtml(err.message)}</p>`;
@@ -2890,15 +3250,17 @@
         }
 
         // The timetable an administrator last saved, or the default one.
-        async function loadSchedule() {
+        async function loadSchedule(keepDay = false) {
             const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
             let saved = null;
             try {
                 ({ schedule: saved } = await api('/api/schedule'));
             } catch (err) {
                 showToast(err.message, 'error');
+                if (keepDay) return;
             }
             scheduleStore = saved || Object.fromEntries(days.map(d => [d, structuredClone(DEFAULT_SCHEDULE_PERIODS)]));
+            if (keepDay) return;
             const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
             currentScheduleDay = days.includes(today) ? today : 'Monday';
         }
@@ -2977,7 +3339,7 @@
 
         function loadAdminScheduleEditor(day) {
             adminEditingDay = day;
-            const input = (name, p, value, label) => `<label class="min-w-0"><span class="field-label">${label}</span><input type="text" id="admin${name}_${p.id}" value="${escapeHtml(value)}" class="field py-2"></label>`;
+            const input = (name, p, value, label) => `<label class="min-w-0"><span class="field-label">${label}</span><input type="text"${name === 'Teacher' ? ' list="teacherList"' : ''} id="admin${name}_${p.id}" value="${escapeHtml(value)}" class="field py-2"></label>`;
             document.getElementById('adminPeriodsEditList').innerHTML = scheduleStore[day].map(p => `
                 <fieldset class="grid grid-cols-2 md:grid-cols-[1.4fr_1.4fr_1fr_6rem_6rem_7rem] gap-3 py-4">
                     ${input('Subject', p, p.subject, 'Subject')}
@@ -3066,7 +3428,7 @@
         function setBookPaperStyle(style) {
             getActiveBookObject().paper = style;
             applyPaperStyle(style);
-            saveNotebooks();
+            saveBook(getActiveBookObject());
         }
 
         function initBookWritingCanvas() {
@@ -3188,6 +3550,29 @@
             if (padUnsaved) renderPadList();
             else if (openPadRecord()) openPadNote(padOpenId);
             else closePadNote();
+        }
+
+        // Brings in edits made on another device without moving the cursor in a note that has not changed.
+        async function refreshWritingPad() {
+            if (padUnsaved || padSaving) {
+                pendingChanges.add('notes');
+                return;
+            }
+            const { notes } = await api('/api/notes').catch(() => ({ notes: null }));
+            if (!notes || padUnsaved || padSaving) return;
+            const open = notes.find(n => n.id === padOpenId);
+            const changed = padOpenId && open?.updatedAt !== openPadRecord()?.updatedAt;
+            padNotes = notes;
+            if (!changed) renderPadList();
+            else if (open) openPadNote(padOpenId);
+            else closePadNote();
+        }
+
+        // Staff can send a typed note to a class. Their own copy stays private and can still be edited.
+        async function sharePadNote() {
+            closeAllMenus();
+            const { title, subject, body } = openPadRecord();
+            openShareNotes({ title, subject, body });
         }
 
         // Saves one note. If it was changed or deleted elsewhere, both versions are kept.
@@ -3575,8 +3960,8 @@
         }
 
         async function renderTeacherDashboardContent() {
-            const lessons = lessonsToday();
-            document.getElementById('teacherTodayLectures').innerHTML = lessons.map(p => lessonRow(p)).join('') || '<p class="empty-note">No classes today.</p>';
+            const lessons = myLessonsToday();
+            document.getElementById('teacherTodayLectures').innerHTML = lessons.map(p => lessonRow(p)).join('') || '<p class="empty-note">No classes under your name today. An administrator sets the teachers in the timetable.</p>';
             setFigure('teacherClassesToday', String(lessons.length));
             try {
                 const [stats, { announcements }] = await Promise.all([api('/api/admin/dashboard'), api('/api/admin/announcements'), fetchSubmissions()]);
@@ -3606,11 +3991,7 @@
         async function fetchSubmissions() {
             const { submissions } = await api('/api/admin/submissions');
             facultySubmissionsList = submissions;
-            const pending = submissions.filter(s => s.status !== 'Graded').length;
-            const badge = document.getElementById('teacherSubmissionsCountBadge');
-            badge.innerText = String(pending);
-            badge.setAttribute('aria-label', `${pending} waiting for a grade`);
-            badge.classList.toggle('hidden', pending === 0);
+            showPendingBadge(document.getElementById('teacherSubmissionsCountBadge'), submissions.filter(s => s.status !== 'Graded').length);
         }
 
         function renderTeacherLectures() {
@@ -3623,9 +4004,9 @@
                 '<span></span>'.repeat(first.getDay()) +
                 Array.from({ length: days }, (_, i) => `<span class="py-1.5 rounded-lg tabular-nums ${i + 1 === now.getDate() ? 'bg-emerald-500 text-slate-950 font-bold' : 'text-slate-200'}"${i + 1 === now.getDate() ? ' aria-current="date"' : ''}>${i + 1}</span>`).join('');
             document.getElementById('teacherLectureDate').innerText = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-            const lessons = lessonsToday();
+            const lessons = myLessonsToday();
             document.getElementById('teacherLectureList').innerHTML = lessons.length === 0
-                ? '<p class="empty-note">No classes today. You can still open a blank slate.</p>'
+                ? '<p class="empty-note">No classes under your name today. You can still open a blank slate.</p>'
                 : lessons.map(p => lessonRow(p, `<button type="button" onclick="launchLiveSlate(${jsArg(p.subject)})" class="btn-quiet py-2 shrink-0">Open slate</button>`)).join('');
         }
 
@@ -3667,7 +4048,7 @@
                         </td>
                         <td class="p-3.5"><span class="block text-slate-200">${escapeHtml(s.assignmentTitle)}</span><span class="block text-xs text-slate-400">${escapeHtml(s.subject)}</span></td>
                         <td class="p-3.5 text-slate-400 whitespace-nowrap">${escapeHtml(s.submittedAt)}</td>
-                        <td class="p-3.5"><span class="tag tabular-nums ${s.status === 'Graded' ? 'tag-good' : 'tag-wait'}">${s.status === 'Graded' ? `${s.score}/100` : 'To grade'}</span></td>
+                        <td class="p-3.5"><span class="tag tabular-nums ${s.status === 'Graded' ? 'tag-good' : 'tag-wait'}">${s.status === 'Graded' ? `${s.score}/100` : 'To grade'}</span>${s.late ? ' <span class="tag tag-wait">Late</span>' : ''}</td>
                         <td class="p-3.5 text-right"><button type="button" onclick="openFacultySubmissionGrading(${jsArg(s.id)})" class="btn-quiet py-2">${s.status === 'Graded' ? 'Review' : 'Grade'}</button></td>
                     </tr>`).join('');
         }
@@ -3693,13 +4074,60 @@
             e.preventDefault();
             const field = id => document.getElementById(id).value;
             await withBusyButton(document.getElementById('homeworkSubmitBtn'), 'Setting homework...', async () => {
-                const { assignment } = await api('/api/assignments', {
+                const { assignment, recipients } = await api('/api/assignments', {
                     method: 'POST',
                     body: { title: field('homeworkTitleInput'), subject: field('homeworkSubjectSelect'), classGrade: field('homeworkClassInput'), dueDate: field('homeworkDueInput') }
                 });
                 closeHomeworkModal();
-                showToast(`"${assignment.title}" is now on ${assignment.classGrade}'s homework list.`);
+                reportReach(`"${assignment.title}" is now on the homework list`, assignment.classGrade, recipients);
             });
+        }
+
+        // Says how many students something reached, and warns when it reached nobody.
+        function reportReach(done, classGrade, recipients) {
+            if (recipients > 0) showToast(`${done} for ${plural(recipients, 'student')} in ${classGrade}.`);
+            else showToast(`${done}, but there are no students in ${classGrade} yet. Check the class name.`, 'info');
+        }
+
+        function openShareNotes({ title = '', subject = '', body = '' } = {}) {
+            document.getElementById('shareNotesForm').reset();
+            document.getElementById('shareNotesTitle').value = title;
+            document.getElementById('shareNotesBody').value = body;
+            if (subject) document.getElementById('shareNotesSubject').value = subject;
+            document.getElementById('shareNotesModal').classList.remove('hidden');
+        }
+
+        function closeShareNotes() {
+            document.getElementById('shareNotesModal').classList.add('hidden');
+        }
+
+        async function handleShareNotes(e) {
+            e.preventDefault();
+            const field = id => document.getElementById(id).value.trim();
+            await withBusyButton(document.getElementById('shareNotesSubmitBtn'), 'Sharing...', async () => {
+                const file = document.getElementById('shareNotesFile').files[0];
+                const upload = file ? await uploadFile(file) : null;
+                const { handout, recipients } = await api('/api/admin/handouts', {
+                    method: 'POST',
+                    body: { title: field('shareNotesTitle'), subject: field('shareNotesSubject'), classGrade: field('shareNotesClass'), body: field('shareNotesBody'), fileUrl: upload?.url }
+                });
+                closeShareNotes();
+                if (openSection === 'adminNotes') await loadAdminNotes();
+                reportReach(`"${handout.title}" shared`, handout.classGrade, recipients);
+            });
+        }
+
+        function deleteSharedNotes(id) {
+            const note = sharedNotes.find(h => h.id === id);
+            openAdminConfirmModal('Stop sharing these notes?', `"${note.title}" will disappear for ${note.classGrade}. This cannot be undone.`, 'Remove notes', async () => {
+                try {
+                    await api(`/api/admin/handouts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    await (openSection === 'adminNotes' ? loadAdminNotes() : loadFacultyHandouts());
+                    showToast('Notes removed.');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            }, true);
         }
 
         async function loadFacultyHandouts() {
@@ -3712,6 +4140,7 @@
         }
 
         function renderHandoutsList() {
+            sharedNotes = facultyHandoutsList;
             document.getElementById('recentHandoutsList').innerHTML = facultyHandoutsList.length === 0
                 ? '<p class="empty-note">No handouts shared yet.</p>'
                 : facultyHandoutsList.map(h => `
@@ -3721,7 +4150,8 @@
                             <span class="block text-sm font-bold text-white truncate">${escapeHtml(h.title)}</span>
                             <span class="block text-xs text-slate-400">${escapeHtml(h.subject)} · ${escapeHtml(h.classGrade)} · ${escapeHtml(h.date)}</span>
                         </span>
-                        ${h.fileUrl ? `<a href="${escapeHtml(h.fileUrl)}" target="_blank" rel="noopener" class="btn-quiet py-2 shrink-0">Open</a>` : '<span class="text-xs text-slate-400 shrink-0">No document</span>'}
+                        ${sharedNoteAction(h)}
+                        <button type="button" onclick="deleteSharedNotes(${jsArg(h.id)})" aria-label="Remove ${escapeHtml(h.title)}" class="btn-quiet py-2 shrink-0 text-rose-300"><i class="fa-solid fa-trash"></i></button>
                     </div>`).join('');
         }
 
@@ -3736,15 +4166,15 @@
                 const fileInput = document.getElementById('handoutFileInput');
                 const upload = fileInput.files[0] ? await uploadFile(fileInput.files[0]) : null;
                 const title = document.getElementById('handoutTitleInput').value.trim();
-                await api('/api/admin/handouts', {
+                const { handout, recipients } = await api('/api/admin/handouts', {
                     method: 'POST',
-                    body: { title, subject: document.getElementById('handoutCourseSelect').value, classGrade: document.getElementById('handoutClassInput').value, fileUrl: upload?.url }
+                    body: { title, body: document.getElementById('handoutBodyInput').value, subject: document.getElementById('handoutCourseSelect').value, classGrade: document.getElementById('handoutClassInput').value, fileUrl: upload?.url }
                 });
                 form.reset();
                 showChosenFile(fileInput);
                 await loadFacultyHandouts();
                 window.EcoMotion?.arrive(document.getElementById('recentHandoutsList').firstElementChild);
-                showToast(`"${title}" shared with students.`);
+                reportReach(`"${title}" shared`, handout.classGrade, recipients);
             });
         }
 
@@ -3883,7 +4313,7 @@
             await withBusyButton(document.getElementById('examSubmitScheduleBtn'), 'Scheduling...', async () => {
                 const fileInput = document.getElementById('examPaperInput');
                 const upload = fileInput.files[0] ? await uploadFile(fileInput.files[0]) : null;
-                const { exam } = await api('/api/admin/exams', {
+                const { exam, recipients } = await api('/api/admin/exams', {
                     method: 'POST',
                     body: {
                         title: field('examTitleInput'), subject: field('examSubjectSelect'), classGrade: field('examClassInput'), date: field('examDateInput'),
@@ -3895,7 +4325,7 @@
                 showChosenFile(fileInput);
                 await loadTeacherExams();
                 window.EcoMotion?.arrive(document.getElementById('teacherExamsList').firstElementChild);
-                showToast(`"${exam.title}" scheduled. Publish it when students should start.`);
+                reportReach(`"${exam.title}" scheduled`, exam.classGrade, recipients);
             });
         }
 
@@ -3945,6 +4375,19 @@
             loadGradingStudent(index !== -1 ? index : Math.max(0, firstPending));
         }
 
+        // New work moves the list along, so the paper being marked is found again by its ID and its marks are left alone.
+        async function refreshGrading() {
+            const chosen = facultySubmissionsList[currentGradingIndex]?.id;
+            await fetchSubmissions().catch(() => {});
+            const index = facultySubmissionsList.findIndex(s => s.id === chosen);
+            if (index === -1) loadGradingStudent(0);
+            else {
+                currentGradingIndex = index;
+                document.getElementById('gradingIndexCounter').innerText = `${index + 1} of ${facultySubmissionsList.length}`;
+            }
+            if (!document.getElementById('gradingView-analytics').classList.contains('hidden')) renderClassPerformance();
+        }
+
         function loadGradingStudent(index) {
             const none = facultySubmissionsList.length === 0;
             document.getElementById('gradingEmpty').classList.toggle('hidden', !none);
@@ -3955,7 +4398,7 @@
             const setText = (id, text) => { document.getElementById(id).innerText = text; };
             setText('gradingStudentInitials', initialsOf(s.studentName));
             setText('gradingStudentName', s.studentName);
-            setText('gradingStudentMeta', `${s.assignmentTitle} · ${s.subject} · ${s.submittedAt}`);
+            setText('gradingStudentMeta', `${s.assignmentTitle} · ${s.subject} · ${s.submittedAt}${s.late ? ' · Handed in late' : ''}`);
             setText('gradingIndexCounter', `${currentGradingIndex + 1} of ${facultySubmissionsList.length}`);
             document.getElementById('gradingAnswer').innerHTML =
                 (s.answerText ? `<p class="whitespace-pre-wrap text-sm leading-relaxed text-slate-100">${escapeHtml(s.answerText)}</p>` : '') +
@@ -4006,6 +4449,7 @@
                 await api(`/api/submissions/${encodeURIComponent(s.id)}/grade`, { method: 'PATCH', body: { score, feedback: document.getElementById('gradingCommentsInput').value.trim() } });
                 localStorage.removeItem(`ecoed_grade_draft_${s.id}`);
                 await fetchSubmissions();
+                currentGradingIndex = Math.max(0, facultySubmissionsList.findIndex(x => x.id === s.id));
                 renderClassPerformance();
                 showToast(`${s.studentName} received ${score}/100.`);
             });
@@ -4061,6 +4505,9 @@
             if (tab === 'analytics') renderClassPerformance();
         }
 
+        // What was drawn for each subject, kept until sign-out so closing the slate loses nothing.
+        let slateBoards = {};
+
         function launchLiveSlate(subject) {
             document.getElementById('liveSlateClassName').innerText = subject;
             document.getElementById('liveSlateModal').classList.remove('hidden');
@@ -4090,6 +4537,7 @@
             }
             slateCanvas.width = slateCanvas.clientWidth;
             slateCanvas.height = slateCanvas.clientHeight;
+            if (slateBoards[subject]) slateCtx.drawImage(slateBoards[subject], 0, 0);
             setSlateTool('pen', '#93d45f');
         }
 
@@ -4118,13 +4566,18 @@
                 const blob = await new Promise(resolve => board.toBlob(resolve, 'image/png'));
                 const subject = document.getElementById('liveSlateClassName').innerText;
                 const { url } = await uploadFile(new File([blob], 'slate.png', { type: 'image/png' }));
-                await api('/api/admin/handouts', { method: 'POST', body: { title: `Slate: ${subject}, ${longDate(new Date().toLocaleDateString('en-CA'))}`, subject: shelfFor(subject) || subject, fileUrl: url } });
+                const { handout, recipients } = await api('/api/admin/handouts', { method: 'POST', body: { classGrade: document.getElementById('slateClassInput').value, title: `Slate: ${subject}, ${longDate(new Date().toLocaleDateString('en-CA'))}`, subject: shelfFor(subject) || subject, fileUrl: url } });
                 closeLiveSlate();
-                showToast('Slate shared. Students can open it from Resources.');
+                reportReach('Slate shared', handout.classGrade, recipients);
             });
         }
 
         function closeLiveSlate() {
+            const board = document.createElement('canvas');
+            board.width = slateCanvas.width;
+            board.height = slateCanvas.height;
+            board.getContext('2d').drawImage(slateCanvas, 0, 0);
+            slateBoards[document.getElementById('liveSlateClassName').innerText] = board;
             document.getElementById('liveSlateModal').classList.add('hidden');
         }
 
@@ -4213,7 +4666,7 @@
         let currentExamForPdf = null;
 
         function showAdminSection(sectionId) {
-            currentAdminSection = sectionId;
+            currentAdminSection = openSection = sectionId;
             toggleAdminSidebar(false);
             document.querySelectorAll('#adminMainContent > [id$="Section"]').forEach(el => el.classList.toggle('hidden', el.id !== `${sectionId}Section`));
             const nav = document.getElementById('adminNavItems');
@@ -4231,6 +4684,7 @@
                 adminExams: ['Examinations', loadAdminExams],
                 adminAcademics: ['Academics', () => Promise.all([loadAdminUsers(), loadAdminExams()]).then(renderAdminAcademics)],
                 adminAttendance: ['Attendance & Work', loadAdminAttendanceAndSubmissions],
+                adminNotes: ['Notes & Handouts', loadAdminNotes],
                 adminAnnouncements: ['Announcements', loadAdminAnnouncements],
                 adminEcoImpact: ['Eco Impact', () => Promise.all([loadAdminExams(), loadAdminAnnouncements(), loadAdminAttendanceAndSubmissions()]).then(renderAdminEcoImpact)],
                 adminSettings: ['Security & Settings', loadAdminSettings]
@@ -4434,18 +4888,11 @@
                     <td class="whitespace-nowrap">${escapeHtml(u.id)}</td>
                     <td><span class="tag ${{ student: '', teacher: 'tag-good', admin: 'tag-wait' }[u.role]}">${escapeHtml(u.roleLabel)}</span></td>
                     <td>${escapeHtml(u.dept)}</td>
-                    <td class="whitespace-nowrap"><button type="button" onclick="revealPassword(this, ${jsArg(u.id)})" class="text-link">Show</button> <span class="text-slate-300">/</span> <button type="button" onclick="promptChangePassword(${jsArg(u.id)})" class="text-link">Change</button></td>
+                    <td class="whitespace-nowrap">${u.hasPassword ? '' : '<span class="tag tag-bad">Not set</span> '}<button type="button" onclick="promptChangePassword(${jsArg(u.id)})" class="text-link">Change</button></td>
                     <td><span class="tag ${{ Active: 'tag-good', Suspended: 'tag-bad' }[u.status] || 'tag-wait'}">${escapeHtml(u.status)}</span></td>
                     <td class="whitespace-nowrap">${escapeHtml(u.joined || '')}</td>
                     <td class="text-right">${u.id === currentUser.id ? '' : `<button type="button" onclick="deleteUserPrompt(${jsArg(u.id)})" aria-label="Remove ${escapeHtml(u.name)}" class="btn-quiet py-1.5 text-rose-700"><i class="fa-solid fa-trash"></i></button>`}</td>
                 </tr>`).join('') || emptyRow(8, adminUsersList.length ? 'No users match these filters.' : 'No users yet.');
-        }
-
-        function revealPassword(button, userId) {
-            const code = document.createElement('code');
-            code.className = 'font-mono text-xs text-slate-900';
-            code.textContent = adminUsersList.find(u => u.id === userId).allocatedPassword || 'Not recorded';
-            button.replaceWith(code);
         }
 
         // Easy to read aloud: no 0/O or 1/l, from the browser's secure random source.
@@ -4709,6 +5156,28 @@
                 </tr>`).join('') || emptyRow(6, 'No work has been submitted yet.');
         }
 
+        async function loadAdminNotes() {
+            const tbody = document.getElementById('adminNotesTableBody');
+            try {
+                ({ handouts: sharedNotes } = await api('/api/admin/handouts'));
+            } catch (err) {
+                tbody.innerHTML = emptyRow(6, err.message);
+                return;
+            }
+            tbody.innerHTML = sharedNotes.map(h => `
+                <tr>
+                    <td class="strong">${escapeHtml(h.title)}</td>
+                    <td>${escapeHtml(h.subject)}</td>
+                    <td class="whitespace-nowrap">${escapeHtml(h.classGrade)}</td>
+                    <td>${escapeHtml(h.sharedBy || '')}</td>
+                    <td class="whitespace-nowrap">${escapeHtml(h.date)}</td>
+                    <td><span class="flex justify-end items-center gap-2">
+                        ${sharedNoteAction(h)}
+                        <button type="button" onclick="deleteSharedNotes(${jsArg(h.id)})" aria-label="Remove ${escapeHtml(h.title)}" class="btn-quiet py-1.5 text-rose-700"><i class="fa-solid fa-trash"></i></button>
+                    </span></td>
+                </tr>`).join('') || emptyRow(6, 'Nothing shared yet. Choose "Share notes" to send the first one.');
+        }
+
         function togglePublishAnnouncementCard() {
             const card = document.getElementById('createAnnouncementCard');
             if (card.classList.toggle('hidden')) return;
@@ -4784,6 +5253,18 @@
         }
 
         // Start-up
+        // The demo sign-in is for trying the portal on your own computer, not for a published site.
+        document.getElementById('demoAccountBtn').classList.toggle('hidden', !['localhost', '127.0.0.1'].includes(location.hostname));
+        setInterval(() => {
+            if (document.hidden) return;
+            checkForChanges();
+            if (currentUser && pendingChanges.size) redrawChanged();
+        }, 5000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) flushNotebooks();
+            else checkForChanges();
+        });
+        window.addEventListener('pagehide', flushNotebooks);
         document.querySelectorAll('select[data-subjects]').forEach(select => {
             select.innerHTML = (select.dataset.subjects ? `<option>${select.dataset.subjects}</option>` : '') + subjectOptions();
         });

@@ -7,7 +7,7 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
       "email": "srikanth.reddy@ecoclass.edu",
-      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$aKL6Zj6wMkA/G.LsDi.R7.FFlXrA7DzJm/duCeLTr6zYeir9TP/4C",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -18,7 +18,7 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
       "email": "emma.carter@student.ecoclass.edu",
-      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$fr3iml3AcNalIMx7e8g.muLq29s94Tve0/k3M66pPPi3DMAElw/eW",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -29,7 +29,7 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Physics & Math)",
       "email": "liam.johnson@student.ecoclass.edu",
-      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$Z6c.lfwN.M7htNjhm/zB/ukgtpV8FE6mUyqZi6u4a.AAPIiXhKtqK",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -40,7 +40,7 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
       "email": "olivia.smith@student.ecoclass.edu",
-      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$h6ZYrvSCp9xnPLvd7f8vOeWNFoeo2gJxGg.9eWPn48vSLhva2PY5m",
       "status": "Active",
       "joined": "Sep 2025"
     },
@@ -51,7 +51,7 @@
       "roleLabel": "Faculty",
       "dept": "Department of Earth & Ecological Sciences",
       "email": "dr.vance@faculty.ecoclass.edu",
-      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$OD//gsa.tSrRPS6Yz7M8Je4pyXgRmtEuZOtDdh9eXoO9tZZY2Hbi.",
       "status": "Active",
       "joined": "Aug 2024"
     },
@@ -62,7 +62,7 @@
       "roleLabel": "Administrator",
       "dept": "Office of the Registrar & Academic Operations",
       "email": "admin.root@ecoclass.edu",
-      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$jJaEBoWHEjfDznJZliE/yOsTrE2VKfY9SQZQICWT3ibwxsrZmamWS",
       "status": "Active",
       "joined": "Jan 2024"
     },
@@ -73,7 +73,7 @@
       "roleLabel": "Student",
       "dept": "Grade 11-A (Computer Science)",
       "email": "mettu9752@gmail.com",
-      "allocatedPassword": "Paperless2026!",
+      "passwordHash": "$2b$10$N2O6KtcfRdM.OuiVLVx2ae5hS.8G8FQICwu.m.Ca/eeAo9Kj3qF9u",
       "status": "Active",
       "joined": "Sep 2025"
     }
@@ -482,6 +482,7 @@
       "createdAt": "2026-12-15T09:00:00.000Z"
     }
   ],
+  "attempts": [],
   "forum": [
     {
       "id": "thr_1",
@@ -512,5 +513,6 @@
       "replies": []
     }
   ],
+  "notes": [],
   "schedule": null
 }
